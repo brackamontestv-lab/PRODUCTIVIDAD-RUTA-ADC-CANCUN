@@ -61,7 +61,7 @@ body.out .top,body.out .metro,body.out main{display:none}
 <p>Vales de salida y entrada, liquidación del operador y productividad por CEDIS</p>
 <div class="ctx">
 <label>CEDIS<select id="xCed"></select></label>
-<label>Unidad<input id="xUni" list="dlUni" placeholder="No. de unidad" autocomplete="off"></label>
+<label>Unidad<select id="xUni"></select></label>
 <label>Fecha<input id="xFecha" type="date"></label>
 <div><label>Sesión</label><div class="ses"><span id="xRol"></span><button id="xSalir" type="button">Salir</button></div></div>
 </div>
@@ -76,7 +76,7 @@ body.out .top,body.out .metro,body.out main{display:none}
 .st:first-child::before{left:50%}.st:last-child::before{right:50%}
 .st i{position:absolute;top:4px;left:50%;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:var(--bg);border:5px solid var(--c)}
 .st[aria-current=page]{font-weight:800}.st[aria-current=page] i{background:var(--c);transform:scale(1.25)}
-.st[hidden]{display:none}
+.st[hidden],label.otro[hidden]{display:none}
 main{max-width:1240px;margin:0 auto;padding:8px 16px 60px}
 section{display:none}section.on{display:block}
 .sh{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between;border-bottom:6px solid var(--c);padding-bottom:10px;margin:10px 0 16px}
@@ -118,9 +118,9 @@ fieldset{border:2px dashed var(--line);border-radius:12px;padding:10px;margin:10
 <label>Dirección<input id="fDir"></label>
 </div>
 <fieldset id="fsEnt"><legend>Equipo a entregar</legend><div class="g">
-<label>Tipo de equipo<input id="fEntTipo" value="Enfriador"></label><label>Modelo<input id="fEntModelo"></label><label>Marca<input id="fEntMarca"></label><label>No. Económico<input id="fEntEco"></label><label>No. Serie<input id="fEntSerie"></label></div></fieldset>
+<label>Cantidad<input id="fEntCant" type="number" min="1" inputmode="numeric" value="1"></label><label>Tipo de equipo<select id="fEntTipo" class="selTipo"></select></label><label class="otro" hidden>¿Qué equipo o refacción?<input id="fEntOtro" placeholder="Ej. Compresor, parrillas, lámpara"></label><label>Modelo<input id="fEntModelo"></label><label>Marca<input id="fEntMarca"></label><label>No. Económico<input id="fEntEco"></label><label>No. Serie<input id="fEntSerie"></label></div></fieldset>
 <fieldset id="fsRec"><legend id="lgRec">Equipo a recoger</legend><div class="g">
-<label>Tipo de equipo<input id="fRecTipo" value="Enfriador"></label><label>Modelo<input id="fRecModelo"></label><label>Marca<input id="fRecMarca"></label><label>No. Económico<input id="fRecEco"></label><label>No. Serie<input id="fRecSerie"></label></div></fieldset>
+<label>Cantidad<input id="fRecCant" type="number" min="1" inputmode="numeric" value="1"></label><label>Tipo de equipo<select id="fRecTipo" class="selTipo"></select></label><label class="otro" hidden>¿Qué equipo o refacción?<input id="fRecOtro" placeholder="Ej. Compresor, parrillas, lámpara"></label><label>Modelo<input id="fRecModelo"></label><label>Marca<input id="fRecMarca"></label><label>No. Económico<input id="fRecEco"></label><label>No. Serie<input id="fRecSerie"></label></div></fieldset>
 <label class="chk" style="border:0;color:var(--ink);font-size:15px"><input type="checkbox" id="fRuta"><span>La unidad ya está en ruta: avisar al operador como OME nueva</span></label>
 <div class="row"><button id="fAdd" type="button">Agregar OME</button><button id="fCancel" class="sec" type="button" hidden>Cancelar edición</button></div>
 </div>
@@ -275,7 +275,7 @@ const cc=k=>(C().ced||{})[k]||{uni:'',ops:''};
 const unis=k=>cc(k).uni.split('\n').map(l=>l.split('|')).filter(p=>p[0].trim()).map(p=>({n:p[0].trim(),pl:(p[1]||'').trim()}));
 const ops=k=>cc(k).ops.split('\n').map(s=>s.trim()).filter(Boolean);
 const placas=u=>(unis(S.ced).find(x=>x.n===u)||{}).pl||'';
-function fillLists(){$('dlUni').innerHTML=unis(S.ced).map(u=>`<option value="${esc(u.n)}">${esc(u.pl)}</option>`).join('');$('dlOps').innerHTML=ops(S.ced).map(o=>`<option value="${esc(o)}">`).join('')}
+function fillLists(){const us=unis(S.ced);if(S.cfgOk&&S.uni&&!us.some(u=>u.n===S.uni)){S.uni='';saveLS()}$('xUni').innerHTML=(us.length?'<option value="">Selecciona la unidad</option>':'<option value="">Sin unidades en Catálogos</option>')+us.map(u=>`<option value="${esc(u.n)}">${esc(u.n)}${u.pl?' · '+esc(u.pl):''}</option>`).join('')+(S.uni&&!us.some(u=>u.n===S.uni)?`<option value="${esc(S.uni)}">${esc(S.uni)}</option>`:'');$('xUni').value=S.uni;$('dlOps').innerHTML=ops(S.ced).map(o=>`<option value="${esc(o)}">`).join('')}
 function fillCat(){const a=document.activeElement;if(a&&a.closest&&a.closest('#v-cat'))return;$('cRazon').value=razon();const k=$('cCed').value||S.ced;$('cUni').value=cc(k).uni;$('cOps').value=cc(k).ops}
 
 /* ruta del día */
@@ -340,11 +340,16 @@ function refresh(force){
 }
 
 /* carga */
-function eqTxt(e){return e?[e.tipo,e.modelo,e.marca,e.eco&&('Eco '+e.eco),e.serie&&('Serie '+e.serie)].filter(Boolean).join(' · '):''}
+function eqTxt(e){return e?[(e.cant>1?e.cant+' × ':'')+(e.tipo||''),e.modelo,e.marca,e.eco&&('Eco '+e.eco),e.serie&&('Serie '+e.serie)].filter(Boolean).join(' · '):''}
 function syncFs(){const t=$('fTipo').value;$('fsEnt').hidden=!ENT.includes(t);$('fsRec').hidden=!REC.includes(t);$('lgRec').textContent=t==='Preventivo'?'Equipo del cliente':'Equipo a recoger'}
 $('fTipo').onchange=syncFs;syncFs();
 $('fRuta').onchange=()=>{S.rutaTocada=true};
-const FE=['Tipo','Modelo','Marca','Eco','Serie'];
+const FE=['Cant','Tipo','Modelo','Marca','Eco','Serie'];
+const TIPOS_EQ=["Enfriador 1 pta","Enfriador 2 ptas","Enfriador 3 ptas","Cooler","Conservadora","Vitrina refrigerada","Equipo de Post Mix","Otro"];
+const optTipos=()=>'<option value="">Selecciona</option>'+TIPOS_EQ.map(t=>`<option>${t}</option>`).join('');
+function ponTipo(sel,v){const otro=sel.parentElement.nextElementSibling;const enLista=!v||TIPOS_EQ.includes(v);sel.value=enLista?(v||''):'Otro';otro.hidden=sel.value!=='Otro';otro.querySelector('input').value=enLista?'':v}
+function leeTipo(sel){return sel.value==='Otro'?(sel.parentElement.nextElementSibling.querySelector('input').value.trim()||'Otro'):sel.value}
+document.querySelectorAll('.selTipo').forEach(s=>{s.innerHTML=optTipos();s.onchange=()=>{s.parentElement.nextElementSibling.hidden=s.value!=='Otro'}});
 function rCarga(r){
  const a=document.activeElement;if(!(a&&a.id==='fOper'))$('fOper').value=r&&r.operador||'';
  const k=rid();if(S.lastRid!==k){S.lastRid=k;S.rutaTocada=false}
@@ -353,13 +358,14 @@ function rCarga(r){
  $('cargaList').innerHTML=os.length?os.map(o=>`<tr><td><b>${esc(o.ome)}</b></td><td><span class="tag t-${esc(o.tipo)}">${esc(o.tipo)}</span></td><td>${esc(o.nud)}</td><td>${esc(o.cli)}<div class="muted">${esc(o.dir)}</div></td><td>${o.ent?'<div>Entrega: '+esc(eqTxt(o.ent))+'</div>':''}${o.rec?'<div>'+(o.tipo==='Preventivo'?'Equipo: ':'Recoge: ')+esc(eqTxt(o.rec))+'</div>':''}</td><td class="${o.estado==='No realizado'?'e-No':'e-'+esc(o.estado||'Pendiente')}">${esc(o.estado||'Pendiente')}${o.vs?'<div class="muted">'+esc(o.vs)+'</div>':''}${o.enRuta?'<div class="muted">Agregada en ruta · '+(o.visto?'Enterado '+esc(o.visto):'<b style="color:var(--red)">Sin confirmar</b>')+'</div>':''}</td><td><button class="sec sm" data-ed="${esc(o.id)}">Editar</button> <button class="sec sm" data-del="${esc(o.id)}">Quitar</button></td></tr>`).join(''):`<tr><td colspan="7"><div class="empty">${S.uni?'Sin OMEs cargadas para esta unidad y fecha.':'Indica la unidad arriba para empezar.'}</div></td></tr>`;
 }
 $('fOper').onchange=()=>upd({operador:val('fOper')}).then(()=>toast('Instalador guardado')).catch(err);
-function eqForm(p){const e={};FE.forEach(f=>e[f.toLowerCase()]=val('f'+p+f));return e}
-function clearForm(){['fOme','fNud','fCli','fDir','fEntModelo','fEntMarca','fEntEco','fEntSerie','fRecModelo','fRecMarca','fRecEco','fRecSerie'].forEach(i=>$(i).value='');S.edit=null;$('fTitle').textContent='Agregar OME';$('fAdd').textContent='Agregar OME';$('fCancel').hidden=true}
+function eqForm(p){const e={};FE.forEach(f=>e[f.toLowerCase()]=val('f'+p+f));e.tipo=leeTipo($('f'+p+'Tipo'));e.cant=Math.max(1,parseInt(e.cant,10)||1);return e}
+function clearForm(){['fOme','fNud','fCli','fDir','fEntModelo','fEntMarca','fEntEco','fEntSerie','fRecModelo','fRecMarca','fRecEco','fRecSerie'].forEach(i=>$(i).value='');['Ent','Rec'].forEach(p=>{$('f'+p+'Cant').value=1;ponTipo($('f'+p+'Tipo'),'')});S.edit=null;$('fTitle').textContent='Agregar OME';$('fAdd').textContent='Agregar OME';$('fCancel').hidden=true}
 $('fCancel').onclick=clearForm;
 $('fAdd').onclick=async()=>{
  const o={ome:val('fOme'),tipo:$('fTipo').value,nud:val('fNud'),cli:val('fCli'),dir:val('fDir')};
  if(!o.ome&&!o.cli)return toast('Captura al menos la OME o el cliente');
  o.ent=ENT.includes(o.tipo)?eqForm('Ent'):null;o.rec=REC.includes(o.tipo)?eqForm('Rec'):null;
+ if((o.ent&&!o.ent.tipo)||(o.rec&&!o.rec.tipo))return toast('Selecciona el tipo de equipo');
  const r=cur(),id=S.edit||uid(),prev=S.edit&&r&&r.omes&&r.omes[id];
  o.ts=prev&&prev.ts||Date.now();if(!prev)o.estado='Pendiente';
  if(!prev&&$('fRuta').checked)o.enRuta=Date.now();
@@ -369,7 +375,7 @@ $('fAdd').onclick=async()=>{
 $('cargaList').onclick=async e=>{
  const r=cur();const ed=e.target.dataset.ed,dl=e.target.dataset.del;
  if(ed){const o=r.omes[ed];S.edit=ed;$('fOme').value=o.ome||'';$('fTipo').value=o.tipo;$('fNud').value=o.nud||'';$('fCli').value=o.cli||'';$('fDir').value=o.dir||'';
-  ['Ent','Rec'].forEach(p=>{const q=o[p.toLowerCase()]||{};FE.forEach(f=>{const k=f.toLowerCase();$('f'+p+f).value=q[k]||(k==='tipo'?'Enfriador':'')})});
+  ['Ent','Rec'].forEach(p=>{const q=o[p.toLowerCase()]||{};FE.forEach(f=>{const k=f.toLowerCase();if(k==='tipo')ponTipo($('f'+p+'Tipo'),q.tipo||'');else $('f'+p+f).value=q[k]||(k==='cant'?1:'')})});
   syncFs();$('fTitle').textContent='Editar OME '+(o.ome||'');$('fAdd').textContent='Guardar cambios';$('fCancel').hidden=false;$('fOme').scrollIntoView({block:'center'});$('fOme').focus()}
  if(dl){const o=r.omes[dl];if(o.vs||o.ve||(o.estado&&o.estado!=='Pendiente'))return toast('No se puede quitar: ya tiene vale o liquidación');
   try{await upd({omes:{[dl]:{del:true}}});toast('OME quitada')}catch(x){err(x)}}
@@ -383,9 +389,9 @@ $('fImport').onclick=async()=>{
 };
 
 /* vales */
-const MF=[['cant','Cantidad','1'],['tipo','Tipo de equipo','Enfriador'],['modelo','Modelo',''],['marca','Marca',''],['eco','No. Económico',''],['serie','No. Serie',''],['ome','No. de OME',''],['nud','NUD',''],['cli','Cliente','']];
-['S','E'].forEach(t=>$(t+'Man').innerHTML=MF.map(([k,l,d])=>`<label>${l}<input id="${t}m_${k}" value="${d}"></label>`).join(''));
-const item=(e,o,mov)=>({cant:1,tipo:e&&e.tipo||'Enfriador',modelo:e&&e.modelo||'',marca:e&&e.marca||'',eco:e&&e.eco||'',serie:e&&e.serie||'',ome:o.ome||'',nud:o.nud||'',cli:o.cli||'',mov});
+const MF=[['cant','Cantidad','1'],['tipo','Tipo de equipo',''],['modelo','Modelo',''],['marca','Marca',''],['eco','No. Económico',''],['serie','No. Serie',''],['ome','No. de OME',''],['nud','NUD',''],['cli','Cliente','']];
+['S','E'].forEach(t=>{$(t+'Man').innerHTML=MF.map(([k,l,d])=>k==='tipo'?`<label>${l}<select id="${t}m_tipo" class="selTipo"></select></label><label class="otro" hidden>¿Qué equipo o refacción?<input id="${t}m_otro" placeholder="Ej. Compresor, parrillas, lámpara"></label>`:`<label>${l}<input id="${t}m_${k}" value="${d}"${k==='cant'?' type="number" min="1" inputmode="numeric"':''}></label>`).join('');const s=$(t+'m_tipo');s.innerHTML=optTipos();s.onchange=()=>{s.parentElement.nextElementSibling.hidden=s.value!=='Otro'}});
+const item=(e,o,mov)=>({cant:e&&e.cant||1,tipo:e&&e.tipo||'',modelo:e&&e.modelo||'',marca:e&&e.marca||'',eco:e&&e.eco||'',serie:e&&e.serie||'',ome:o.ome||'',nud:o.nud||'',cli:o.cli||'',mov});
 const candS=r=>omesOf(r).filter(o=>ENT.includes(o.tipo)&&o.ent&&!o.vs);
 const candE=r=>omesOf(r).filter(o=>!o.ve&&((o.estado==='Realizado'&&['Retiro','Reemplazo'].includes(o.tipo)&&o.rec)||(o.estado==='No realizado'&&ENT.includes(o.tipo)&&o.ent)));
 const itemOf=(t,o)=>t==='S'?item(o.ent,o,o.tipo):o.estado==='Realizado'?item(o.rec,o,o.tipo):item(o.ent,o,'Regreso: '+(o.motivo||'visita en falso'));
@@ -396,7 +402,7 @@ function rCand(t,r){
  $(t+'ManList').innerHTML=S.man[t].map((m,i)=>`<div class="chk"><span style="flex:1">${esc(m.cant)} × ${esc(eqTxt(m))}${m.cli?' · '+esc(m.cli):''}</span><button class="sec sm" data-rm="${t}${i}">Quitar</button></div>`).join('');
  if(!$(t+'Hora').value)$(t+'Hora').value=hm();
 }
-document.querySelectorAll('[data-man]').forEach(b=>b.onclick=()=>{const t=b.dataset.man,m={};MF.forEach(([k,,d])=>{m[k]=val(t+'m_'+k);$(t+'m_'+k).value=d});if(!m.modelo&&!m.eco&&!m.serie)return toast('Captura modelo, económico o serie');m.mov=t==='S'?'Salida':'Recibido en CEDIS';S.man[t].push(m);refresh()});
+document.querySelectorAll('[data-man]').forEach(b=>b.onclick=()=>{const t=b.dataset.man,m={};MF.forEach(([k,,d])=>{m[k]=k==='tipo'?leeTipo($(t+'m_tipo')):val(t+'m_'+k)});if(!m.tipo)return toast('Selecciona el tipo de equipo');if(!m.modelo&&!m.eco&&!m.serie&&m.tipo===$(t+'m_tipo').value&&m.tipo!=='Otro')return toast('Captura modelo, económico o serie');m.cant=Math.max(1,parseInt(m.cant,10)||1);MF.forEach(([k,,d])=>{if(k!=='tipo')$(t+'m_'+k).value=d});ponTipo($(t+'m_tipo'),'');m.mov=t==='S'?'Salida':'Recibido en CEDIS';S.man[t].push(m);refresh()});
 document.addEventListener('click',e=>{const rm=e.target.dataset&&e.target.dataset.rm;if(rm){S.man[rm[0]].splice(+rm.slice(1),1);refresh()}});
 document.querySelectorAll('[data-gen]').forEach(b=>b.onclick=async()=>{
  const t=b.dataset.gen,r=cur();
