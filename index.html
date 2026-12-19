@@ -489,6 +489,8 @@ $('liqPdf').onclick=()=>{const r=cur();if(r&&r.liq)run(()=>pdfLiq(r,r.liq),r.liq
 
 /* PDF */
 const W=279.4,M=10;
+let LOGO=null;fetch('logo.png').then(r=>r.ok?r.blob():null).then(b=>{if(!b)return;const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{LOGO={u:fr.result,r:im.width/im.height}};im.src=fr.result};fr.readAsDataURL(b)}).catch(()=>{});
+function logo(d,x,y,h){if(!LOGO)return 0;const w=h*LOGO.r;try{d.addImage(LOGO.u,'PNG',x,y,w,h)}catch(e){return 0}return w+4}
 const TS={theme:'grid',styles:{font:'helvetica',fontSize:7.5,cellPadding:1.2,lineColor:[0,0,0],lineWidth:.2,textColor:[0,0,0],minCellHeight:5.6,valign:'middle',overflow:'linebreak'},headStyles:{fillColor:[45,45,45],textColor:255,fontStyle:'bold',halign:'center',fontSize:7.5},margin:{left:M,right:M}};
 const tbl=(d,o)=>{d.autoTable(Object.assign({},TS,o));return d.lastAutoTable.finalY};
 const fillR=(rows,n,c)=>{rows=rows.map(r=>r.map(x=>x==null?'':String(x)));while(rows.length<n)rows.push(Array(c).fill(''));return rows};
@@ -497,22 +499,22 @@ function lab(d,l,v,x,y,w){d.setFont('helvetica','bold');d.setFontSize(9.5);d.tex
 function firmas(d,arr,y){if(y>186){d.addPage();y=40}const n=arr.length,g=8,w=(W-2*M-g*(n-1))/n;d.setFont('helvetica','bold');d.setFontSize(7.5);arr.forEach((t,i)=>{const x=M+i*(w+g);d.setLineWidth(.3);d.roundedRect(x,y-18,w,27,2,2);d.line(x+5,y,x+w-5,y);d.text(d.splitTextToSize(t,w-8),x+w/2,y+4,{align:'center'})})}
 function pie(d,f){const n=d.getNumberOfPages();for(let i=1;i<=n;i++){d.setPage(i);d.setFont('helvetica','normal');d.setFontSize(7);d.setTextColor(110);d.text('Generado '+new Date().toLocaleString('es-MX')+' · '+f+' · Hoja '+i+' de '+n,M,211);d.setTextColor(0)}}
 function pdfVale(r,v){
- const d=J(),E=v.tipo==='E';
- d.setFont('helvetica','bold');d.setFontSize(10);d.text(razon(),M,13);d.setFont('helvetica','normal');d.text('CEDIS '+(CED[r.cedis]||r.cedis),M,18);
- d.setFont('helvetica','bold');d.setFontSize(16);d.text(E?'VALE DE ENTRADA':'VALE DE SALIDA',W/2,16,{align:'center'});
+ const d=J(),E=v.tipo==='E',lx=M+logo(d,M,6,13);
+ d.setFont('helvetica','bold');d.setFontSize(10);d.text(razon(),lx,13);d.setFont('helvetica','normal');d.text('CEDIS '+(CED[r.cedis]||r.cedis),lx,18);
+ d.setFont('helvetica','bold');d.setFontSize(16);d.text(E?'VALE DE ENTRADA':'VALE DE SALIDA',W/2+22,16,{align:'center'});
  d.setFontSize(13);d.setTextColor(200,0,0);d.text('Nº '+v.folio,W-M,13,{align:'right'});d.setTextColor(0);
  lab(d,'Fecha:',dmy(r.fecha),W-75,21,W-M);
  lab(d,'Nombre del instalador:',v.operador,M,29,150);lab(d,E?'Hora de entrada:':'Hora de salida:',v.hora,175,29,W-M);
  lab(d,'No. Unidad:',r.unidad,M,36,75);lab(d,'Placas:',v.placas,85,36,150);
  const rows=v.items.map(i=>[i.cant||1,i.tipo,i.modelo,i.marca,i.eco,i.serie,i.ome,i.nud,i.cli+(E&&i.mov?' — '+i.mov:'')]);
  let y=tbl(d,{startY:41,head:[['Cantidad','Tipo de Equipo','Modelo','Marca','No. Económico','No. Serie','No. de OME','NUD','Cliente']],body:fillR(rows,12,9),columnStyles:{0:{cellWidth:16,halign:'center'},1:{cellWidth:28},8:{cellWidth:68}}});
- y=tbl(d,{startY:y,head:[['Observaciones']],body:[[v.obs||'']],styles:Object.assign({},TS.styles,{minCellHeight:9})});
- firmas(d,['NOMBRE Y FIRMA DEL ALMACENISTA','NOMBRE Y FIRMA DEL INSTALADOR','NOMBRE Y FIRMA DEL JEFE DE MOVIMIENTOS','NOMBRE Y FIRMA DE VIGILANCIA VO.BO.'],y+24);
+ const ob=v.obs?d.splitTextToSize(String(v.obs),W-2*M-4).map(t=>[t]):[];y=tbl(d,{startY:y,head:[['Observaciones']],body:fillR(ob,6,1)});
+ firmas(d,['NOMBRE Y FIRMA DEL ALMACENISTA','NOMBRE Y FIRMA DEL INSTALADOR','NOMBRE Y FIRMA DEL JEFE DE MOVIMIENTOS','NOMBRE Y FIRMA DE VIGILANCIA VO.BO.'],y+22);
  pie(d,v.folio);return d;
 }
 function sec(d,t,head,rows,min,y,cs){return tbl(d,{startY:y,head:[[{content:t,colSpan:head.length,styles:{fillColor:[15,15,15],fontSize:9}}],head],body:fillR(rows,min,head.length),columnStyles:cs})+3}
 function pdfLiq(r,L){
- const d=J(),os=L.omes||[];
+ const d=J(),os=L.omes||[];logo(d,M,5,12);
  d.setFont('helvetica','bold');d.setFontSize(12);d.text(razon(),W/2,12,{align:'center'});d.setFontSize(10);d.text((CED[r.cedis]||r.cedis).toUpperCase(),W/2,17,{align:'center'});d.text('INFORME DIARIO DE EQUIPO EN COMODATO',W/2,22,{align:'center'});
  d.setFontSize(12);d.setTextColor(200,0,0);d.text('Folio: '+L.folio,W-M,12,{align:'right'});d.setTextColor(0);
  lab(d,'Fecha:',dmy(r.fecha),W-75,22,W-M);lab(d,'Nombre del instalador:',L.operador,M,29,150);lab(d,'No. Unidad:',r.unidad,165,29,W-M);
