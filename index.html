@@ -76,7 +76,7 @@ body.out .top,body.out .metro,body.out main{display:none}
 .st:first-child::before{left:50%}.st:last-child::before{right:50%}
 .st i{position:absolute;top:4px;left:50%;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:var(--bg);border:5px solid var(--c)}
 .st[aria-current=page]{font-weight:800}.st[aria-current=page] i{background:var(--c);transform:scale(1.25)}
-.st[hidden],label.otro[hidden]{display:none}
+.st[hidden],label[hidden]{display:none}
 main{max-width:1240px;margin:0 auto;padding:8px 16px 60px}
 section{display:none}section.on{display:block}
 .sh{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between;border-bottom:6px solid var(--c);padding-bottom:10px;margin:10px 0 16px}
@@ -87,7 +87,8 @@ section{display:none}section.on{display:block}
 fieldset{border:2px dashed var(--line);border-radius:12px;padding:10px;margin:10px 0 0}legend{font-weight:800;font-size:14px;padding:0 6px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
 .tag{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:800;color:#fff;white-space:nowrap}
-.t-Instalación{background:var(--blue)}.t-Retiro{background:var(--red)}.t-Reemplazo{background:#7a4dd6}.t-Preventivo{background:var(--grn)}
+.t-Instalación{background:var(--blue)}.t-Retiro{background:var(--red)}.t-Reemplazo{background:#7a4dd6}.t-Preventivo{background:var(--grn)}.t-Legal{background:#b26a00}.t-Taller{background:#0d7680}.t-Apoyo{background:#5b6270}
+.pg{background:light-dark(#eceff3,#20252e)}.inc{min-height:36px;padding:4px 8px;font-size:13px;min-width:170px}
 .e-Pendiente{color:var(--mut);font-weight:700}.e-Realizado{color:var(--grn);font-weight:800}.e-No{color:var(--red);font-weight:800}
 .muted{color:var(--mut);font-size:14px}.empty{padding:16px;text-align:center;color:var(--mut);border:2px dashed var(--line);border-radius:12px}
 .kpi{display:flex;flex-wrap:wrap;gap:8px 22px;margin:0 0 14px}.kpi div{font-size:13px;color:var(--mut)}.kpi b{display:block;font-size:28px;line-height:1.1;color:var(--ink)}
@@ -97,6 +98,7 @@ fieldset{border:2px dashed var(--line);border-radius:12px;padding:10px;margin:10
 <nav class="metro" aria-label="Etapas">
 <button class="st" data-v="carga" style="--c:var(--red)"><i></i>Carga de OMEs</button>
 <button class="st" data-v="salida" style="--c:var(--blue)"><i></i>Vale de salida</button>
+<button class="st" data-v="canc" style="--c:#9c27b0"><i></i>Vale de cancelación</button>
 <button class="st" data-v="liq" style="--c:var(--amb)"><i></i>Liquidación</button>
 <button class="st" data-v="entrada" style="--c:var(--grn)"><i></i>Vale de entrada</button>
 <button class="st" data-v="rep" style="--c:#0d7680"><i></i>Reporte del día</button>
@@ -112,7 +114,8 @@ fieldset{border:2px dashed var(--line);border-radius:12px;padding:10px;margin:10
 <div class="box"><h3 id="fTitle">Agregar OME</h3>
 <div class="g">
 <label>No. de OME<input id="fOme" inputmode="numeric"></label>
-<label>Movimiento<select id="fTipo"><option>Instalación</option><option>Retiro</option><option>Reemplazo</option><option>Preventivo</option></select></label>
+<label>Movimiento<select id="fTipo"><option value="Instalación">Instalación (COL)</option><option value="Reemplazo">Reemplazo (REMP)</option><option value="Retiro">Retiro (RET)</option><option value="Legal">Fuga legal / recuperación (LEG)</option><option value="Taller">Taller / lavado de equipos (TALL)</option><option value="Apoyo">Apoyo / traslado entre CEDIS (OTROS)</option><option value="Preventivo">Mantenimiento preventivo (OTROS)</option></select></label>
+<label id="lbCnt" hidden>Movimientos que cuenta en productividad<input id="fCnt" type="number" min="1" value="1" inputmode="numeric"></label>
 <label>NUD / No. Cte<input id="fNud"></label>
 <label>Cliente (abarrote)<input id="fCli"></label>
 <label>Dirección<input id="fDir"></label>
@@ -145,6 +148,12 @@ fieldset{border:2px dashed var(--line);border-radius:12px;padding:10px;margin:10
 <h3>Vales de salida del día</h3><div id="SList" style="margin-top:8px"></div>
 </section>
 
+<section id="v-canc" style="--c:#9c27b0">
+<div class="sh"><h2>Vale de cancelación</h2><p id="cancInfo"></p></div>
+<div class="box"><p class="muted" style="margin:0 0 6px">Retiros y reemplazos asignados a la unidad, con el equipo que se va a retirar. Genera e imprime los vales <b>antes de que salga la ruta</b>: el cliente los firma cuando se le retira el equipo.</p><div id="cancList"></div>
+<div class="row"><button id="cancAll" type="button">Generar todos los pendientes</button><button id="cancPrint" class="sec" type="button">Imprimir todos en un PDF</button></div></div>
+</section>
+
 <style>
 .card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;border-left:8px solid var(--line)}
 .card[data-est=ok]{border-left-color:var(--grn)}.card[data-est=no]{border-left-color:var(--red)}
@@ -158,6 +167,7 @@ fieldset{border:2px dashed var(--line);border-radius:12px;padding:10px;margin:10
 .nw{background:var(--red);color:#fff;border-radius:12px;padding:12px 14px;margin-bottom:12px;font-weight:700}.nw[hidden]{display:none}
 .card [data-a=vis]{width:100%;margin-top:10px;background:var(--red);color:#fff}
 .card [data-a=arr]{width:100%;margin-top:10px;background:var(--blue);color:#fff}
+.card [data-a=wa]{width:100%;margin-top:8px;background:#128c4a;color:#fff}
 .ev{display:grid;gap:8px;margin-top:10px}.ph{display:flex;flex-wrap:wrap;gap:6px}.ph img,.rp img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:2px solid var(--line)}
 .tm{font-size:13px;color:var(--mut);margin-top:6px}
 .rp{background:var(--card);border-radius:14px;padding:14px;margin-bottom:14px}.rp h3{margin-bottom:4px}.rp p{margin:0 0 8px}
@@ -167,7 +177,7 @@ fieldset{border:2px dashed var(--line);border-radius:12px;padding:10px;margin:10
 <div class="nw" id="liqNew" role="alert" hidden></div>
 <div class="kpi" id="liqKpi"></div>
 <div id="liqList"></div>
-<div class="box"><h3>Cierre de liquidación</h3><p class="muted" id="liqState"></p><div class="row"><button id="liqClose" type="button">Cerrar liquidación y asignar folio</button><button id="liqPdf" class="sec" type="button" hidden>Descargar PDF para firmar</button></div></div>
+<div class="box"><h3>Cierre de liquidación</h3><p class="muted" id="liqState"></p><div class="row"><button id="liqClose" type="button">Cerrar liquidación y asignar folio</button><button id="liqPdf" class="sec" type="button" hidden>Descargar PDF para firmar</button><button id="liqWa" class="sec" type="button">Enviar resumen por WhatsApp</button></div></div>
 </section>
 
 <section id="v-entrada" style="--c:var(--grn)">
@@ -194,16 +204,17 @@ fieldset{border:2px dashed var(--line);border-radius:12px;padding:10px;margin:10
 <section id="v-prod" style="--c:var(--ink)">
 <div class="sh"><h2>Productividad semanal</h2><p id="prodRange"></p></div>
 <div class="box"><div class="g"><label>Semana (cualquier día)<input id="pSem" type="date"></label><label>CEDIS<select id="pCed"></select></label></div>
-<div class="row"><button id="pGo" type="button">Consultar</button><button id="pCopy" class="sec" type="button">Copiar para Excel</button><button id="pXls" class="sec" type="button">Descargar Excel</button></div></div>
+<p class="muted" style="margin:10px 0 0"><b>PROG</b> = lo programado (OMEs cargadas) · <b>REAL</b> = lo realizado · <b>VF</b> = visita en falso (se fue y no se pudo realizar: cliente cerrado, no aceptó, etc.). COL instalación · REMP reemplazo · RET retiro · LEG fuga legal / recuperación · TALL taller (lavado) · OTROS apoyos, traslados y preventivos. Las OMEs que el operador aún no liquida no cuentan ni como REAL ni como VF.</p>
+<div class="row"><button id="pGo" type="button">Consultar</button><button id="pCopy" class="sec" type="button">Copiar filas para Movs</button><button id="pXls" class="sec" type="button">Descargar Excel (formato Movs)</button></div></div>
 <div class="kpi" id="pKpi"></div>
-<h3>Resumen por CEDIS</h3><div class="scroll" style="margin:8px 0 20px"><table><thead><tr><th>CEDIS</th><th>Solicitudes</th><th>Inst.</th><th>Ret.</th><th>Reempl.</th><th>Prev.</th><th>No realiz.</th><th>Cumplim.</th></tr></thead><tbody id="pRes"></tbody></table></div>
-<h3>Detalle por unidad y día</h3><div class="scroll" style="margin-top:8px"><table class="stack"><thead><tr><th>Fecha</th><th>CEDIS</th><th>Unidad</th><th>Instalador</th><th>Solicitudes</th><th>Inst.</th><th>Ret.</th><th>Reempl.</th><th>Prev.</th><th>No realiz.</th><th>Pend.</th><th>Cumplim.</th><th>Justificación</th></tr></thead><tbody id="pDet"></tbody></table></div>
+<h3>Resumen por CEDIS</h3><div class="scroll" style="margin:8px 0 20px"><table><thead><tr><th>CEDIS</th><th>PROG</th><th>REAL</th><th>VF</th><th>Sin liquidar</th><th>%</th></tr></thead><tbody id="pRes"></tbody></table></div>
+<h3>Detalle por unidad y día</h3><p class="muted" style="margin:4px 0 0">La incidencia se propone sola con el motivo de las visitas en falso (100 % = Sin incidencias). Cámbiala si no corresponde; se guarda en la hoja REP PRODUCTIVIDAD.</p><div class="scroll" style="margin-top:8px"><table class="stack"><thead><tr><th>Fecha</th><th>CEDIS</th><th>Unidad</th><th>Instalador</th><th class="pg">COL prog</th><th class="pg">REMP prog</th><th class="pg">RET prog</th><th class="pg">LEG prog</th><th class="pg">TALL prog</th><th class="pg">OTROS prog</th><th class="pg">PROG</th><th>COL real</th><th>REMP real</th><th>RET real</th><th>LEG real</th><th>TALL real</th><th>OTROS real</th><th>VF</th><th>REAL</th><th>%</th><th>Incidencia</th></tr></thead><tbody id="pDet"></tbody></table></div>
 </section>
 
 <section id="v-folios" style="--c:#8a93a3">
-<div class="sh"><h2>Folios emitidos</h2><p>Reimpresión de vales y liquidaciones</p></div>
-<div class="box"><div class="g"><label>Desde<input id="hDe" type="date"></label><label>Hasta<input id="hA" type="date"></label><label>CEDIS<select id="hCed"></select></label></div><div class="row"><button id="hGo" type="button">Buscar</button></div></div>
-<div class="scroll"><table class="stack"><thead><tr><th>Folio</th><th>Documento</th><th>Fecha</th><th>CEDIS</th><th>Unidad</th><th>Instalador</th><th></th></tr></thead><tbody id="hList"></tbody></table></div>
+<div class="sh"><h2>Folios emitidos</h2><p>Reimpresión de vales, cancelaciones y liquidaciones</p></div>
+<div class="box"><div class="g"><label>Desde<input id="hDe" type="date"></label><label>Hasta<input id="hA" type="date"></label><label>CEDIS<select id="hCed"></select></label><label>Documento<select id="hTipo"><option value="">Todos</option><option>Liquidación</option><option>Vale de salida</option><option>Vale de entrada</option><option>Vale de cancelación</option></select></label><label>No. de folio, activo (económico), serie u OME<input id="hQ" placeholder="Ej. VS-CUN-00012 o 4521873"></label></div><div class="row"><button id="hGo" type="button">Buscar</button></div><p class="muted" id="hCuenta" style="margin:8px 0 0"></p></div>
+<div class="scroll"><table class="stack"><thead><tr><th>Folio</th><th>Documento</th><th>Fecha</th><th>CEDIS</th><th>Unidad</th><th>Instalador</th><th>Detalle</th><th></th></tr></thead><tbody id="hList"></tbody></table></div>
 </section>
 
 <section id="v-cat" style="--c:#8a93a3">
@@ -218,7 +229,7 @@ fieldset{border:2px dashed var(--line);border-radius:12px;padding:10px;margin:10
 <dialog id="dCa" style="border:0;border-radius:14px;padding:0;width:min(96vw,460px);max-height:92vh">
 <form method="dialog" style="padding:16px;display:grid;gap:10px">
 <h3 style="margin:0">Vale de cancelación</h3><p class="muted" id="caInfo" style="margin:0"></p>
-<label>Motivo de la cancelación<select id="caMot"><option value="">Selecciona</option><option>VENTA BAJA</option><option>LOCAL CERRADO</option><option>MAL USO DEL EQUIPO</option><option>CANCELACION SOLICITADA POR EL CLIENTE</option><option>OTROS</option></select></label>
+<label>Motivo de la cancelación<select id="caMot"><option value="">En blanco (se marca a mano con el cliente)</option><option>VENTA BAJA</option><option>LOCAL CERRADO</option><option>MAL USO DEL EQUIPO</option><option>CANCELACION SOLICITADA POR EL CLIENTE</option><option>OTROS</option></select></label>
 <label>Especifique<input id="caEsp"></label>
 <label>Condiciones del equipo<input id="caCond" placeholder="Ej. Completo, sin parrillas, golpe en puerta"></label>
 <label>Nombre del dueño (Sr./Sra.) — opcional<input id="caSr"></label>
@@ -238,8 +249,13 @@ fieldset{border:2px dashed var(--line);border-radius:12px;padding:10px;margin:10
 const CONFIG={API_URL:'https://script.google.com/macros/s/AKfycbyfOeGhT0lCbutdnkyRhD1mSmp0_kGuG3o_Uf9QRllGBvE5VgkVU8FSDmtoCMZq_5pNgw/exec',TOKEN:'liq-ruta-adrian-2026'};
 const CED={CUN:'Cancún',PDC:'Playa del Carmen',CZM:'Cozumel',CRP:'Carrillo Puerto',TIZ:'Tizimín',VLD:'Valladolid',CHT:'Chetumal'};
 const TZ={TIZ:'America/Merida',VLD:'America/Merida'};
-const MOT=['Cliente cerrado','No aceptó el equipo (no era el solicitado)','Cliente no localizado / domicilio incorrecto','Sin espacio o sin acceso para el equipo','Cliente canceló la solicitud','Falta de tiempo en ruta','Otro'];
-const ENT=['Instalación','Reemplazo'],REC=['Retiro','Reemplazo','Preventivo'];
+/* motivos de visita en falso: mismos textos que la lista de incidencias de Movs, para que la incidencia se proponga sola */
+const MOT=['Cliente cerrado','Cliente no acepta mov','Re programación','Movimiento complicado','Sin equipo disponible','Falla de unidad','Otro'];
+const ENT=['Instalación','Reemplazo'],REC=['Retiro','Reemplazo','Preventivo','Legal'],RECOGE=['Retiro','Reemplazo','Legal'],CANC=['Retiro','Reemplazo'],CUENTA=['Taller','Apoyo'];
+/* productividad: categorías de la hoja Movs */
+const CATS=['COL','REMP','RET','LEG','TALL','OTROS'];
+const CAT={'Instalación':'COL','Reemplazo':'REMP','Retiro':'RET','Legal':'LEG','Taller':'TALL','Apoyo':'OTROS','Preventivo':'OTROS'};
+const INC=['Sin incidencias','Movimiento complicado','Movimientos foraneos','Movimiento unidad relevo','Cliente cerrado','Cliente no acepta mov','Re programación','Incapacidad','Permiso','Vacaciones','Vacante','Falta','Descanso','Festivo','Sin solicitudes OME','Sin equipo disponible','Falla de unidad','Unidad en taller','Infracción / Corralón','Apoyo Post Mix','Apoyo Campo','Apoyo Taller','Carga / Recepción equipos','Movimientos mobiliarios','Traslado entre CeDis','Contingencia ambiental'];
 const $=s=>document.getElementById(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -319,7 +335,7 @@ $('xCed').innerHTML=Object.entries(CED).map(([k,n])=>`<option value="${k}">${n}<
 ['pCed','hCed'].forEach(i=>$(i).innerHTML='<option value="">Todos</option>'+$('xCed').innerHTML);
 $('cCed').innerHTML=$('xCed').innerHTML;
 $('xCed').value=S.ced;$('cCed').value=S.ced;$('xUni').value=S.uni;$('xFecha').value=S.fecha;$('pSem').value=S.fecha;
-{const d=new Date();$('hA').value=ymd(d);d.setDate(d.getDate()-7);$('hDe').value=ymd(d)}
+{const d=new Date();$('hA').value=ymd(d);d.setDate(d.getDate()-30);$('hDe').value=ymd(d)}
 $('xCed').onchange=e=>{S.ced=e.target.value;saveLS();fillLists();S.rutas={};refresh();cargar()};
 $('xUni').onchange=e=>{S.uni=e.target.value.trim();saveLS();S.closeArm=false;if(SES.rol==='op'){S.rutas={};cargar()}refresh()};
 $('xFecha').onchange=e=>{if(!e.target.value)return;S.fecha=e.target.value;S.rutas={};refresh();cargar()};
@@ -355,8 +371,9 @@ function alertNew(r){if(SES.rol!=='op')return;const nv=omesOf(r).filter(o=>o.enR
 const ctxTxt=r=>`${CED[S.ced]} · Unidad ${S.uni||'sin indicar'}${placas(S.uni)?' ('+placas(S.uni)+')':''} · ${dmy(S.fecha)}${r&&r.operador?' · '+r.operador:''}`;
 function refresh(force){
  const r=cur();alertNew(r);
- ['cargaInfo','salInfo','liqInfo','entInfo'].forEach(i=>$(i).textContent=ctxTxt(r));
+ ['cargaInfo','salInfo','liqInfo','entInfo','cancInfo'].forEach(i=>$(i).textContent=ctxTxt(r));
  if(S.view==='carga')rCarga(r);
+ if(S.view==='canc')rCanc(r);
  if(S.view==='salida'){rCand('S',r);rVales('S',r)}
  if(S.view==='entrada'){rCand('E',r);rVales('E',r)}
  if(S.view==='rep')rRep();
@@ -365,7 +382,7 @@ function refresh(force){
 
 /* carga */
 function eqTxt(e){return e?[(e.cant>1?e.cant+' × ':'')+(e.tipo||''),e.modelo,e.marca,e.eco&&('Eco '+e.eco),e.serie&&('Serie '+e.serie)].filter(Boolean).join(' · '):''}
-function syncFs(){const t=$('fTipo').value;$('fsEnt').hidden=!ENT.includes(t);$('fsRec').hidden=!REC.includes(t);$('lgRec').textContent=t==='Preventivo'?'Equipo del cliente':'Equipo a recoger'}
+function syncFs(){const t=$('fTipo').value;$('fsEnt').hidden=!ENT.includes(t);$('fsRec').hidden=!REC.includes(t);$('lbCnt').hidden=!CUENTA.includes(t);$('lgRec').textContent=t==='Preventivo'?'Equipo del cliente':t==='Legal'?'Equipo a recuperar':'Equipo a retirar (va en el vale de cancelación)'}
 $('fTipo').onchange=syncFs;syncFs();
 $('fRuta').onchange=()=>{S.rutaTocada=true};
 const FE=['Cant','Tipo','Modelo','Marca','Eco','Serie'];
@@ -379,32 +396,32 @@ function rCarga(r){
  const k=rid();if(S.lastRid!==k){S.lastRid=k;S.rutaTocada=false}
  if(!S.rutaTocada)$('fRuta').checked=!!(r&&Object.values(r.vales||{}).some(v=>v.tipo==='S'));
  const os=omesOf(r);
- $('cargaList').innerHTML=os.length?os.map(o=>`<tr><td><b>${esc(o.ome)}</b></td><td><span class="tag t-${esc(o.tipo)}">${esc(o.tipo)}</span></td><td>${esc(o.nud)}</td><td>${esc(o.cli)}<div class="muted">${esc(o.dir)}</div></td><td>${o.ent?'<div>Entrega: '+esc(eqTxt(o.ent))+'</div>':''}${o.rec?'<div>'+(o.tipo==='Preventivo'?'Equipo: ':'Recoge: ')+esc(eqTxt(o.rec))+'</div>':''}</td><td class="${o.estado==='No realizado'?'e-No':'e-'+esc(o.estado||'Pendiente')}">${esc(o.estado||'Pendiente')}${o.vs?'<div class="muted">'+esc(o.vs)+'</div>':''}${o.enRuta?'<div class="muted">Agregada en ruta · '+(o.visto?'Enterado '+esc(o.visto):'<b style="color:var(--red)">Sin confirmar</b>')+'</div>':''}</td><td>${o.tipo==='Retiro'?`<button class="sm" data-ca="${esc(o.id)}">${o.ca?'Cancelación '+esc(o.ca.folio):'Vale de cancelación'}</button> `:''}<button class="sec sm" data-ed="${esc(o.id)}">Editar</button> <button class="sec sm" data-del="${esc(o.id)}">Quitar</button></td></tr>`).join(''):`<tr><td colspan="7"><div class="empty">${S.uni?'Sin OMEs cargadas para esta unidad y fecha.':'Indica la unidad arriba para empezar.'}</div></td></tr>`;
+ $('cargaList').innerHTML=os.length?os.map(o=>`<tr><td><b>${esc(o.ome)}</b></td><td><span class="tag t-${esc(o.tipo)}">${esc(o.tipo)}</span></td><td>${esc(o.nud)}</td><td>${esc(o.cli)}<div class="muted">${esc(o.dir)}</div></td><td>${o.ent?'<div>Entrega: '+esc(eqTxt(o.ent))+'</div>':''}${o.rec?'<div>'+(o.tipo==='Preventivo'?'Equipo: ':'Recoge: ')+esc(eqTxt(o.rec))+'</div>':''}${CUENTA.includes(o.tipo)?'<div class="muted">Cuenta '+esc(o.cnt||1)+' mov.</div>':''}</td><td class="${o.estado==='No realizado'?'e-No':'e-'+esc(o.estado||'Pendiente')}">${esc(o.estado||'Pendiente')}${o.vs?'<div class="muted">'+esc(o.vs)+'</div>':''}${o.enRuta?'<div class="muted">Agregada en ruta · '+(o.visto?'Enterado '+esc(o.visto):'<b style="color:var(--red)">Sin confirmar</b>')+'</div>':''}</td><td>${CANC.includes(o.tipo)?`<button class="sm" data-ca="${esc(o.id)}">${o.ca?'Cancelación '+esc(o.ca.folio):'Vale de cancelación'}</button> `:''}<button class="sec sm" data-ed="${esc(o.id)}">Editar</button> <button class="sec sm" data-del="${esc(o.id)}">Quitar</button></td></tr>`).join(''):`<tr><td colspan="7"><div class="empty">${S.uni?'Sin OMEs cargadas para esta unidad y fecha.':'Indica la unidad arriba para empezar.'}</div></td></tr>`;
 }
 $('fOper').onchange=()=>upd({operador:val('fOper')}).then(()=>toast('Instalador guardado')).catch(err);
 function eqForm(p){const e={};FE.forEach(f=>e[f.toLowerCase()]=val('f'+p+f));e.tipo=leeTipo($('f'+p+'Tipo'));e.cant=Math.max(1,parseInt(e.cant,10)||1);return e}
-function clearForm(){['fOme','fNud','fCli','fDir','fEntModelo','fEntMarca','fEntEco','fEntSerie','fRecModelo','fRecMarca','fRecEco','fRecSerie'].forEach(i=>$(i).value='');['Ent','Rec'].forEach(p=>{$('f'+p+'Cant').value=1;ponTipo($('f'+p+'Tipo'),'')});S.edit=null;$('fTitle').textContent='Agregar OME';$('fAdd').textContent='Agregar OME';$('fCancel').hidden=true}
+function clearForm(){$('fCnt').value=1;['fOme','fNud','fCli','fDir','fEntModelo','fEntMarca','fEntEco','fEntSerie','fRecModelo','fRecMarca','fRecEco','fRecSerie'].forEach(i=>$(i).value='');['Ent','Rec'].forEach(p=>{$('f'+p+'Cant').value=1;ponTipo($('f'+p+'Tipo'),'')});S.edit=null;$('fTitle').textContent='Agregar OME';$('fAdd').textContent='Agregar OME';$('fCancel').hidden=true}
 $('fCancel').onclick=clearForm;
 $('fAdd').onclick=async()=>{
  const o={ome:val('fOme'),tipo:$('fTipo').value,nud:val('fNud'),cli:val('fCli'),dir:val('fDir')};
  if(!o.ome&&!o.cli)return toast('Captura al menos la OME o el cliente');
- o.ent=ENT.includes(o.tipo)?eqForm('Ent'):null;o.rec=REC.includes(o.tipo)?eqForm('Rec'):null;
+ o.ent=ENT.includes(o.tipo)?eqForm('Ent'):null;o.rec=REC.includes(o.tipo)?eqForm('Rec'):null;o.cnt=CUENTA.includes(o.tipo)?Math.max(1,parseInt($('fCnt').value,10)||1):null;
  if((o.ent&&!o.ent.tipo)||(o.rec&&!o.rec.tipo))return toast('Selecciona el tipo de equipo');
  const r=cur(),id=S.edit||uid(),prev=S.edit&&r&&r.omes&&r.omes[id];
  o.ts=prev&&prev.ts||Date.now();if(!prev)o.estado='Pendiente';
  if(!prev&&$('fRuta').checked)o.enRuta=Date.now();
  const b=$('fAdd');b.disabled=true;
- try{await upd({omes:{[id]:o}});toast(prev?'OME actualizada':'OME agregada');clearForm();$('fOme').focus()}catch(e){err(e)}finally{b.disabled=false}
+ try{await upd({omes:{[id]:o}});toast(prev?'OME actualizada':CANC.includes(o.tipo)?'OME agregada. Genera su vale de cancelación antes de que salga la ruta.':'OME agregada');clearForm();$('fOme').focus()}catch(e){err(e)}finally{b.disabled=false}
 };
 $('cargaList').onclick=async e=>{
  const r=cur();const ed=e.target.dataset.ed,dl=e.target.dataset.del;
- if(ed){const o=r.omes[ed];S.edit=ed;$('fOme').value=o.ome||'';$('fTipo').value=o.tipo;$('fNud').value=o.nud||'';$('fCli').value=o.cli||'';$('fDir').value=o.dir||'';
+ if(ed){const o=r.omes[ed];S.edit=ed;$('fOme').value=o.ome||'';$('fTipo').value=o.tipo;$('fNud').value=o.nud||'';$('fCli').value=o.cli||'';$('fDir').value=o.dir||'';$('fCnt').value=o.cnt||1;
   ['Ent','Rec'].forEach(p=>{const q=o[p.toLowerCase()]||{};FE.forEach(f=>{const k=f.toLowerCase();if(k==='tipo')ponTipo($('f'+p+'Tipo'),q.tipo||'');else $('f'+p+f).value=q[k]||(k==='cant'?1:'')})});
   syncFs();$('fTitle').textContent='Editar OME '+(o.ome||'');$('fAdd').textContent='Guardar cambios';$('fCancel').hidden=false;$('fOme').scrollIntoView({block:'center'});$('fOme').focus()}
  if(dl){const o=r.omes[dl];if(o.vs||o.ve||(o.estado&&o.estado!=='Pendiente'))return toast('No se puede quitar: ya tiene vale o liquidación');
   try{await upd({omes:{[dl]:{del:true}}});toast('OME quitada')}catch(x){err(x)}}
 };
-const normT=s=>{s=String(s||'').toLowerCase();return s.startsWith('ins')?'Instalación':s.startsWith('ret')?'Retiro':(s.startsWith('ree')||s.startsWith('cam'))?'Reemplazo':(s.startsWith('pre')||s.startsWith('man'))?'Preventivo':'Instalación'};
+const normT=s=>{s=String(s||'').toLowerCase().trim();return (s.startsWith('ins')||s.startsWith('col'))?'Instalación':s.startsWith('ret')?'Retiro':(s.startsWith('ree')||s.startsWith('rem')||s.startsWith('cam'))?'Reemplazo':(s.startsWith('leg')||s.startsWith('fug')||s.startsWith('recu'))?'Legal':(s.startsWith('tal')||s.startsWith('lav'))?'Taller':(s.startsWith('apo')||s.startsWith('tras')||s.startsWith('otr'))?'Apoyo':(s.startsWith('pre')||s.startsWith('man'))?'Preventivo':'Instalación'};
 $('fImport').onclick=async()=>{
  const lines=$('fPaste').value.split(/\r?\n/).map(l=>l.split(/\t|;/).map(c=>c.trim())).filter(c=>c.some(Boolean));
  if(!lines.length)return toast('Pega al menos un renglón');
@@ -417,7 +434,7 @@ const MF=[['cant','Cantidad','1'],['tipo','Tipo de equipo',''],['modelo','Modelo
 ['S','E'].forEach(t=>{$(t+'Man').innerHTML=MF.map(([k,l,d])=>k==='tipo'?`<label>${l}<select id="${t}m_tipo" class="selTipo"></select></label><label class="otro" hidden>¿Qué equipo o refacción?<input id="${t}m_otro" placeholder="Ej. Compresor, parrillas, lámpara"></label>`:`<label>${l}<input id="${t}m_${k}" value="${d}"${k==='cant'?' type="number" min="1" inputmode="numeric"':''}></label>`).join('');const s=$(t+'m_tipo');s.innerHTML=optTipos();s.onchange=()=>{s.parentElement.nextElementSibling.hidden=s.value!=='Otro'}});
 const item=(e,o,mov)=>({cant:e&&e.cant||1,tipo:e&&e.tipo||'',modelo:e&&e.modelo||'',marca:e&&e.marca||'',eco:e&&e.eco||'',serie:e&&e.serie||'',ome:o.ome||'',nud:o.nud||'',cli:o.cli||'',mov});
 const candS=r=>omesOf(r).filter(o=>ENT.includes(o.tipo)&&o.ent&&!o.vs);
-const candE=r=>omesOf(r).filter(o=>!o.ve&&((o.estado==='Realizado'&&['Retiro','Reemplazo'].includes(o.tipo)&&o.rec)||(o.estado==='No realizado'&&ENT.includes(o.tipo)&&o.ent)));
+const candE=r=>omesOf(r).filter(o=>!o.ve&&((o.estado==='Realizado'&&RECOGE.includes(o.tipo)&&o.rec)||(o.estado==='No realizado'&&ENT.includes(o.tipo)&&o.ent)));
 const itemOf=(t,o)=>t==='S'?item(o.ent,o,o.tipo):o.estado==='Realizado'?item(o.rec,o,o.tipo):item(o.ent,o,'Regreso: '+(o.motivo||'visita en falso'));
 function rCand(t,r){
  const box=$(t+'Cand');const prev=new Set([...box.querySelectorAll('input:not(:checked)')].map(i=>i.value));
@@ -459,7 +476,7 @@ function rVales(t,r){
 }
 
 /* liquidación */
-const okFields=o=>(o.ent&&ENT.includes(o.tipo)?`<div class="g"><label>Eco entregado<input data-f="ent.eco" value="${esc(o.ent.eco)}"></label><label>Serie entregada<input data-f="ent.serie" value="${esc(o.ent.serie)}"></label></div>`:'')+(o.rec&&['Retiro','Reemplazo'].includes(o.tipo)?`<div class="g" style="margin-top:8px"><label>Modelo recogido<input data-f="rec.modelo" value="${esc(o.rec.modelo)}"></label><label>Eco recogido<input data-f="rec.eco" value="${esc(o.rec.eco)}"></label><label>Serie recogida<input data-f="rec.serie" value="${esc(o.rec.serie)}"></label></div>`:'')+`<label style="margin-top:8px">Comentario<input data-f="com" value="${esc(o.estado==='Realizado'?o.com:'')}"></label>`;
+const okFields=o=>(o.ent&&ENT.includes(o.tipo)?`<div class="g"><label>Eco entregado<input data-f="ent.eco" value="${esc(o.ent.eco)}"></label><label>Serie entregada<input data-f="ent.serie" value="${esc(o.ent.serie)}"></label></div>`:'')+(o.rec&&RECOGE.includes(o.tipo)?`<div class="g" style="margin-top:8px"><label>Modelo recogido<input data-f="rec.modelo" value="${esc(o.rec.modelo)}"></label><label>Eco recogido<input data-f="rec.eco" value="${esc(o.rec.eco)}"></label><label>Serie recogida<input data-f="rec.serie" value="${esc(o.rec.serie)}"></label></div>`:'')+`<label style="margin-top:8px">Comentario<input data-f="com" value="${esc(o.estado==='Realizado'?o.com:'')}"></label>`;
 function rLiq(r){
  S.liqDirty=false;const os=omesOf(r);
  const nv=os.filter(o=>o.enRuta&&!o.visto);$('liqNew').hidden=!nv.length;
@@ -475,9 +492,9 @@ ${o.enRuta&&!o.visto?'<button type="button" data-a="vis">Enterado</button>':''}
 ${!o.llegada&&(o.estado||'Pendiente')==='Pendiente'?'<button type="button" data-a="arr">Llegué al cliente</button>':''}
 <div class="btns"><button type="button" data-a="ok">Realizado</button><button type="button" data-a="no">No realizado</button></div>
 <div class="okf">${okFields(o)}</div>
-<div class="nof"><label>Motivo<select data-f="motivo">${MOT.map(m=>`<option${o.motivo===m?' selected':''}>${esc(m)}</option>`).join('')}</select></label><label style="margin-top:8px">Comentario<input data-f="ncom" value="${esc(o.estado==='No realizado'?o.com:'')}"></label></div>
+<div class="nof"><label>Motivo (visita en falso)<select data-f="motivo"><option value="">Selecciona el motivo</option>${(o.motivo&&!MOT.includes(o.motivo)?[o.motivo]:[]).concat(MOT).map(m=>`<option${o.motivo===m?' selected':''}>${esc(m)}</option>`).join('')}</select></label><label style="margin-top:8px">¿Por qué no se realizó? (obligatorio, va en la hoja de liquidación)<input data-f="ncom" value="${esc(o.estado==='No realizado'?o.com:'')}" placeholder="Ej. Cortina cerrada, vecino dice que abre a las 4 pm"></label></div>
 <div class="ev"><label>Fotos de evidencia (obligatorias)<input type="file" accept="image/*" capture="environment" multiple data-f="foto"></label><div class="ph">${imgs(o.fotos)}</div></div>
-<button type="button" data-a="save">Guardar</button></article>`}).join(''):`<div class="empty">${S.uni?'No hay OMEs asignadas a esta unidad en la fecha.':'Indica tu unidad arriba.'}</div>`;
+<button type="button" data-a="save">Guardar</button>${o.estado==='Realizado'&&(o.fotos||[]).length?'<button type="button" data-a="wa" class="wa">Enviar reporte por WhatsApp</button>':''}</article>`}).join(''):`<div class="empty">${S.uni?'No hay OMEs asignadas a esta unidad en la fecha.':'Indica tu unidad arriba.'}</div>`;
  for(const[id,d]of Object.entries(S.draft)){const c=$('liqList').querySelector('.card[data-id="'+CSS.escape(id)+'"]');if(!c)continue;if(d.est)c.dataset.est=d.est;
   for(const[f,v]of Object.entries(d)){if(f==='est')continue;const i=c.querySelector('[data-f="'+f+'"]');if(i)i.value=v}}
 }
@@ -494,12 +511,15 @@ $('liqList').onclick=async e=>{
  const a=e.target.dataset.a;if(!a)return;const card=e.target.closest('.card'),id=card.dataset.id;
  if(a==='vis'){e.target.disabled=true;try{await upd({omes:{[id]:{visto:hm()}}});toast('Enterado')}catch(x){err(x);e.target.disabled=false}return}
  if(a==='arr'){e.target.disabled=true;const gp=await geo();try{await upd({omes:{[id]:Object.assign({llegada:Date.now()},gp?{gpsL:gp}:{})}});toast('Llegada registrada')}catch(x){err(x);e.target.disabled=false}return}
+ if(a==='wa'){const r=cur(),o=Object.assign({id},(r.omes||{})[id]);if(o.estado!=='Realizado'||!(o.fotos||[]).length)return toast('El reporte se envía solo cuando el movimiento está realizado y con foto');return compartir(waTxt(r,o),o.fotos)}
  if(a==='ok'||a==='no'){card.dataset.est=a;(S.draft[id]||(S.draft[id]={})).est=a;return}
  const est=card.dataset.est;if(!est)return toast('Marca Realizado o No realizado');
  const g=f=>{const i=card.querySelector(`[data-f="${f}"]`);return i?i.value.trim():undefined};
  const p={estado:est==='ok'?'Realizado':'No realizado',hora:hm()};
  if(est==='ok'){p.motivo='';p.com=g('com')||'';const ent={},rec={};['eco','serie'].forEach(k=>{const v=g('ent.'+k);if(v!==undefined)ent[k]=v});['modelo','eco','serie'].forEach(k=>{const v=g('rec.'+k);if(v!==undefined)rec[k]=v});if(Object.keys(ent).length)p.ent=ent;if(Object.keys(rec).length)p.rec=rec}
- else{p.motivo=g('motivo');p.com=g('ncom')||''}
+ else{p.motivo=g('motivo');p.com=g('ncom')||'';
+  if(!p.motivo)return toast('Selecciona el motivo de la visita en falso');
+  if(p.com.length<4)return toast('Escribe por qué no se realizó (es obligatorio)')}
  const o0=(cur().omes||{})[id]||{};
  if(!(o0.fotos||[]).length)return toast('Agrega al menos una foto de evidencia');
  e.target.disabled=true;
@@ -520,21 +540,54 @@ $('liqClose').onclick=async()=>{
   await upd({liq:{folio,hora:hm(),operador:r.operador||'',omes:os,ts:Date.now()}});toast('Liquidación '+folio+' lista')}catch(e){err(e)}finally{b.disabled=false}
 };
 $('liqPdf').onclick=()=>{const r=cur();if(r&&r.liq)run(()=>pdfLiq(r,r.liq),r.liq.folio)};
+$('liqWa').onclick=()=>{const r=cur(),os=omesOf(r);if(!os.length)return toast('No hay OMEs en esta ruta');const m=movs(r);
+ const ic=o=>o.estado==='Realizado'?'✅':o.estado==='No realizado'?'❌':'⏳';
+ compartir(['📋 Resumen de ruta · '+(CED[r.cedis]||r.cedis)+' · Unidad '+r.unidad+' · '+dmy(r.fecha),r.operador?'Instalador: '+r.operador:'',
+  'Programadas '+m.pt+' · Realizadas '+m.rt+' · Visitas en falso '+m.vf+(m.pe?' · Sin liquidar '+m.pe:'')+' · '+pct(m.rt,m.pt),'',
+  ...os.map(o=>ic(o)+' OME '+(o.ome||'')+' · '+o.tipo+' · '+(o.cli||'')+(o.estado==='No realizado'?' → '+(o.motivo||'')+(o.com?': '+o.com:''):'')),
+  r.liq?'\nLiquidación '+r.liq.folio:''].filter(x=>x!=='').join('\n'),[])};
+/* WhatsApp: abre el menú de compartir del celular (eliges el grupo de movimientos); con fotos si el celular lo permite */
+function waTxt(r,o){return[(o.estado==='Realizado'?'✅':'❌')+' OME '+(o.ome||'')+' · '+o.tipo+' · '+String(o.estado||'').toUpperCase(),
+ 'Cliente: '+(o.cli||'')+(o.nud?' (NUD '+o.nud+')':''),o.dir?'Dirección: '+o.dir:'','CEDIS '+(CED[r.cedis]||r.cedis)+' · Unidad '+r.unidad+(r.operador?' · '+r.operador:''),
+ o.ent&&ENT.includes(o.tipo)&&o.estado==='Realizado'?'Entregó: '+eqTxt(o.ent):'',o.rec&&RECOGE.includes(o.tipo)&&o.estado==='Realizado'?'Recogió: '+eqTxt(o.rec):'',
+ o.estado==='No realizado'?'Motivo: '+(o.motivo||'')+(o.com?' — '+o.com:''):(o.com?'Comentario: '+o.com:''),
+ (o.llegada?'Llegó '+fmtT(o.llegada):'')+(o.fin?' · Terminó '+fmtT(o.fin):''),o.gps?'Ubicación: https://maps.google.com/?q='+o.gps.lat+','+o.gps.lng:''].filter(Boolean).join('\n')}
+async function compartir(txt,fids){
+ fids=(fids||[]).slice(0,6);const falt=fids.filter(f=>!FOTO.has(f));
+ if(falt.length&&navigator.canShare&&!S.waPrep){S.waPrep=true;toast('Preparando las fotos…');for(const f of falt){try{await fotoData(f)}catch(e){}}S.waPrep=false;return toast('Listo: toca otra vez "Enviar reporte por WhatsApp"')}
+ const files=[];for(const f of fids){const u=FOTO.get(f);if(!u)continue;try{const b=await (await fetch(u)).blob();files.push(new File([b],'evidencia-'+(files.length+1)+'.jpg',{type:'image/jpeg'}))}catch(e){}}
+ if(navigator.share){const d={text:txt};if(files.length&&navigator.canShare&&navigator.canShare({files}))d.files=files;try{await navigator.share(d);return}catch(e){if(e.name==='AbortError')return}}
+ window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank','noopener');
+}
 
 /* vale de cancelación */
 let caId=null;
+const caDef=o=>o.tipo==='Reemplazo'?{mot:'OTROS',esp:'REEMPLAZO DE EQUIPO'}:{mot:'',esp:''};
+const cancOs=r=>omesOf(r).filter(o=>CANC.includes(o.tipo));
+function rCanc(r){
+ const os=cancOs(r);
+ $('cancList').innerHTML=os.length?os.map(o=>`<div class="chk"><span style="flex:1"><b>OME ${esc(o.ome)}</b> <span class="tag t-${esc(o.tipo)}">${esc(o.tipo)}</span> · ${esc(o.cli)}${o.nud?' · NUD '+esc(o.nud):''}<br><span class="muted">Retira: ${esc(eqTxt(o.rec))||'sin datos del equipo (captúralos en Carga de OMEs)'}</span>${o.ca?'<br><b style="color:var(--grn)">'+esc(o.ca.folio)+'</b>':''}</span><button class="sm${o.ca?' sec':''}" data-ca="${esc(o.id)}">${o.ca?'PDF':'Generar'}</button></div>`).join(''):`<div class="empty">${S.uni?'Esta unidad no tiene retiros ni reemplazos en la fecha.':'Indica la unidad arriba.'}</div>`;
+ $('cancAll').disabled=!os.some(o=>!o.ca);$('cancPrint').disabled=!os.some(o=>o.ca);
+}
 document.addEventListener('click',e=>{const id=e.target.dataset&&e.target.dataset.ca;if(!id)return;const r=cur(),o=r&&r.omes&&r.omes[id];if(!o)return;
- if(o.ca)return run(()=>pdfCanc(r,o),o.ca.folio);
- caId=id;$('caInfo').textContent='OME '+(o.ome||'')+' · '+(o.cli||'')+(o.rec?' · '+eqTxt(o.rec):'');['caMot','caEsp','caCond','caSr','caTel','caCon'].forEach(i=>$(i).value='');$('dCa').showModal()});
+ if(o.ca)return run(()=>pdfCanc(r,[o]),o.ca.folio);
+ caId=id;$('caInfo').textContent='OME '+(o.ome||'')+' · '+o.tipo+' · '+(o.cli||'')+(o.rec?' · '+eqTxt(o.rec):'');['caMot','caEsp','caCond','caSr','caTel','caCon'].forEach(i=>$(i).value='');const df=caDef(o);$('caMot').value=df.mot;$('caEsp').value=df.esp;$('dCa').showModal()});
 $('caGo').onclick=async()=>{
  const r=cur(),o=r&&r.omes&&r.omes[caId];if(!o)return;
- if(!$('caMot').value)return toast('Selecciona el motivo de la cancelación');
  const b=$('caGo');b.disabled=true;
  try{const folio=await nextFolio('CA',S.ced);
   const ca={folio,mot:$('caMot').value,esp:val('caEsp'),cond:val('caCond'),sr:val('caSr'),tel:val('caTel'),con:val('caCon'),ts:Date.now()};
   const nr=await upd({omes:{[caId]:{ca}}});$('dCa').close();toast('Vale de cancelación '+folio+' generado');
-  const oo=(nr&&nr.omes&&nr.omes[caId])||Object.assign({},o,{ca});run(()=>pdfCanc(nr||r,oo),folio)}catch(e){err(e)}finally{b.disabled=false}
+  const oo=(nr&&nr.omes&&nr.omes[caId])||Object.assign({},o,{ca});run(()=>pdfCanc(nr||r,[oo]),folio)}catch(e){err(e)}finally{b.disabled=false}
 };
+$('cancAll').onclick=async()=>{
+ const r=cur(),pend=cancOs(r).filter(o=>!o.ca);if(!pend.length)return toast('No hay vales de cancelación pendientes');
+ const b=$('cancAll');b.disabled=true;toast('Generando '+pend.length+' vale(s)…');
+ try{const om={};for(const o of pend){const folio=await nextFolio('CA',S.ced);om[o.id]={ca:Object.assign({folio,cond:'',sr:'',tel:'',con:'',ts:Date.now()},caDef(o))}}
+  const nr=await upd({omes:om});const lista=cancOs(nr).filter(o=>om[o.id]);toast(lista.length+' vale(s) de cancelación generados');
+  run(()=>pdfCanc(nr,lista),'Cancelaciones '+S.uni+' '+S.fecha)}catch(e){err(e)}finally{b.disabled=false}
+};
+$('cancPrint').onclick=()=>{const r=cur(),l=cancOs(r).filter(o=>o.ca);if(!l.length)return toast('Aún no hay vales generados');run(()=>pdfCanc(r,l),'Cancelaciones '+S.uni+' '+S.fecha)};
 
 /* PDF */
 const W=279.4,M=10;
@@ -574,9 +627,13 @@ function pdfVale(r,v){
 }
 const MOTIVOS_CA=['VENTA BAJA','LOCAL CERRADO','OTROS','MAL USO DEL EQUIPO','CANCELACION SOLICITADA POR EL CLIENTE'];
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
-function pdfCanc(r,o){
+function pdfCanc(r,lista){
  if(!window.jspdf)throw new Error('El generador de PDF aún se está cargando');
- const d=new window.jspdf.jsPDF({orientation:'portrait',unit:'mm',format:'letter'}),P=215.9,c=o.ca||{},e=o.rec||{},X=14,R=P-14;
+ const d=new window.jspdf.jsPDF({orientation:'portrait',unit:'mm',format:'letter'});
+ lista.forEach((o,i)=>{if(i)d.addPage();hojaCanc(d,r,o)});return d;
+}
+function hojaCanc(d,r,o){
+ const P=215.9,c=o.ca||{},e=o.rec||{},X=14,R=P-14;
  logo(d,'gepp',X,11,13);
  d.setTextColor(...AZ);d.setFont('helvetica','bold');d.setFontSize(15);d.text('BEBIDAS PURIFICADAS, S. DE R.L. C.V.',P/2+18,17,{align:'center'});
  d.setFont('helvetica','normal');d.setFontSize(10.5);d.text('CANCELACION DE EQUIPO',P/2+12,26,{align:'center'});
@@ -609,30 +666,38 @@ function pdfCanc(r,o){
  L('En la unidad con No. de placas',(unis(r.cedis).find(x=>x.n===r.unidad)||{}).pl||'',X,y+9,118);L('Que corresponda a la ruta',c.ruta||r.unidad,121,y+9,R);
  d.setTextColor(...AZ);d.setFontSize(10.5);d.text(d.splitTextToSize('Por lo anterior con esta fecha, el comodatario queda excluido de toda responsabilidad sobre el equipo que fuera comodatado.',R-X),X,y+22);
  const cy=y+34;d.setDrawColor(...AZ);d.setLineWidth(.35);[[X+4,'COMODATARIO'],[R-64,'RECIBIO']].forEach(([x,t])=>{d.roundedRect(x,cy,60,28,4,4);d.setFontSize(8.5);d.text(t,x+30,cy+5,{align:'center'});d.line(x+6,cy+21,x+54,cy+21)});
- d.setTextColor(110);d.setFontSize(7);d.text('OME '+(o.ome||'')+' · NUD '+(o.nud||'')+' · Unidad '+r.unidad+' · Generado '+new Date().toLocaleString('es-MX'),X,272);d.setTextColor(0);d.setDrawColor(0);
- return d;
+ d.setTextColor(110);d.setFontSize(7);d.text('OME '+(o.ome||'')+' · '+(o.tipo||'')+' · NUD '+(o.nud||'')+' · Unidad '+r.unidad+' · Generado '+new Date().toLocaleString('es-MX'),X,272);d.setTextColor(0);d.setDrawColor(0);
 }
 function sec(d,t,head,rows,min,y,cs){return tbl(d,{startY:y,head:[[{content:t,colSpan:head.length,styles:{fillColor:[15,15,15],fontSize:9}}],head],body:fillR(rows,min,head.length),columnStyles:cs})+3}
+/* hoja de liquidación: réplica del formato (10 entregado, 10 recogido, 6 clientes visitados, firma del chofer) */
+function secL(d,t,head,rows,min,y,cs){
+ d.autoTable(Object.assign({},TS,{startY:y,head:[[{content:t,colSpan:head.length,styles:{fillColor:[25,25,25],fontSize:8.5,minCellHeight:5}}],head],body:fillR(rows,min,head.length),columnStyles:cs,
+  styles:Object.assign({},TS.styles,{fontSize:6.6,cellPadding:.7,minCellHeight:4.5,overflow:'ellipsize'}),headStyles:Object.assign({},TS.headStyles,{fillColor:[60,60,60],fontSize:7,cellPadding:.7,minCellHeight:4.5})}));
+ return d.lastAutoTable.finalY+2.5}
 function pdfLiq(r,L){
- const d=J(),os=L.omes||[];logo(d,'pepsi',M,4,17);logo(d,'adc',W-M,6,8,true);
- d.setFont('helvetica','bold');d.setFontSize(12);d.text(razon(),W/2,12,{align:'center'});d.setFontSize(10);d.text((CED[r.cedis]||r.cedis).toUpperCase(),W/2,17,{align:'center'});d.text('INFORME DIARIO DE EQUIPO EN COMODATO',W/2,22,{align:'center'});
- d.setFontSize(10);d.setTextColor(200,0,0);d.text('Folio: '+L.folio,W-M,18,{align:'right'});d.setTextColor(0);
- lab(d,'Fecha:',dmy(r.fecha),W-75,22,W-M);lab(d,'Nombre del instalador:',L.operador,M,29,150);lab(d,'No. Unidad:',r.unidad,165,29,W-M);
- const H=['Folio','No. Cte','Nombre del Cliente','Dirección','Descripción del Equipo','Modelo','No. Eco','Serie','Movimiento'];
- const cs={0:{cellWidth:22},1:{cellWidth:20},2:{cellWidth:40},3:{cellWidth:46},4:{cellWidth:28},5:{cellWidth:22},6:{cellWidth:22},7:{cellWidth:32}};
- const row=(o,e)=>[o.ome,o.nud,o.cli,o.dir,e&&e.tipo,e&&e.modelo,e&&e.eco,e&&e.serie,o.tipo];
- let y=sec(d,'EQUIPO ENTREGADO',H,os.filter(o=>o.estado==='Realizado'&&ENT.includes(o.tipo)).map(o=>row(o,o.ent)),5,33,cs);
- y=sec(d,'EQUIPO RECOGIDO',H,os.filter(o=>o.estado==='Realizado'&&['Retiro','Reemplazo'].includes(o.tipo)).map(o=>row(o,o.rec)),5,y,cs);
- const vis=os.filter(o=>o.estado!=='Realizado'||o.tipo==='Preventivo').map(o=>[o.ome,o.nud,o.cli,o.dir,(o.estado==='Realizado'?'Mantenimiento preventivo realizado':o.estado==='No realizado'?o.motivo:'Pendiente')+(o.com?': '+o.com:''),o.tipo]);
- y=sec(d,'CLIENTES VISITADOS (MOTIVO)',['Folio','No. Cte','Nombre del Cliente','Dirección','Comentarios o Motivo','Movimiento'],vis,4,y,{0:{cellWidth:22},1:{cellWidth:20},2:{cellWidth:44},3:{cellWidth:56},5:{cellWidth:26}});
- firmas(d,['NOMBRE Y FIRMA DEL CHOFER','NOMBRE Y FIRMA DEL ANALISTA'],y+22);
+ const d=J(),os=L.omes||[];logo(d,'pepsi',M,4,15);logo(d,'adc',W-M,5,8,true);
+ d.setFont('helvetica','normal');d.setFontSize(12);d.text(razon(),W/2,9,{align:'center'});d.text((CED[r.cedis]||r.cedis).toUpperCase(),W/2,14,{align:'center'});
+ d.setFont('helvetica','bold');d.setFontSize(10.5);d.text('INFORME DIARIO DE EQUIPO EN COMODATO',W/2,20,{align:'center'});
+ d.setFont('helvetica','normal');d.setFontSize(10);d.setTextColor(200,0,0);d.text('Folio: '+L.folio,W-M,18,{align:'right'});d.setTextColor(0);
+ lab(d,'Nombre del instalador:',L.operador,M,26,135);lab(d,'No. Unidad:',r.unidad,142,26,195);lab(d,'Fecha:',dmy(r.fecha),205,26,W-M);
+ const H=['No. OME','No. Cte','Nombre del Cliente','Dirección','Descripción del Equipo','Modelo','No. Eco','Serie','Movimiento'];
+ const cs={0:{cellWidth:19},1:{cellWidth:18},2:{cellWidth:42},3:{cellWidth:50},4:{cellWidth:30},5:{cellWidth:22},6:{cellWidth:22},7:{cellWidth:30}};
+ const row=(o,e)=>[o.ome,o.nud,o.cli,o.dir,e&&((e.cant>1?e.cant+' × ':'')+(e.tipo||'')),e&&e.modelo,e&&e.eco,e&&e.serie,o.tipo];
+ let y=secL(d,'EQUIPO ENTREGADO',H,os.filter(o=>o.estado==='Realizado'&&ENT.includes(o.tipo)).map(o=>row(o,o.ent)),10,29,cs);
+ y=secL(d,'EQUIPO RECOGIDO',H,os.filter(o=>o.estado==='Realizado'&&RECOGE.includes(o.tipo)).map(o=>row(o,o.rec)),10,y,cs);
+ const mot=o=>o.estado==='No realizado'?'VISITA EN FALSO · '+(o.motivo||'')+(o.com?': '+o.com:''):o.estado==='Realizado'?'Realizado'+(o.com?': '+o.com:''):'Sin liquidar';
+ const vis=os.filter(o=>o.estado!=='Realizado'||!(ENT.includes(o.tipo)||RECOGE.includes(o.tipo))).map(o=>[o.ome,o.nud,o.cli,o.dir,mot(o),o.tipo]);
+ y=secL(d,'CLIENTES VISITADOS ( MOTIVO )',['No. OME','No. Cte','Nombre del Cliente','Dirección','Comentarios o Motivo','Movimiento'],vis,6,y,{0:{cellWidth:19},1:{cellWidth:18},2:{cellWidth:42},3:{cellWidth:50},5:{cellWidth:30}});
+ if(y>196){d.addPage();y=30}
+ const fy=Math.max(y+11,201);d.setLineWidth(.3);d.setLineDashPattern([1,1],0);d.line(W/2-45,fy,W/2+45,fy);d.setLineDashPattern([],0);
+ d.setFont('courier','normal');d.setFontSize(7);d.text('NOMBRE Y FIRMA DEL CHOFER',W/2,fy+3.5,{align:'center'});
  pie(d,L.folio);return d;
 }
 function dl(name,data){try{const b=data instanceof Blob?data:new Blob([data],{type:name.endsWith('.xlsx')?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'application/octet-stream'});
  const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}catch(e){toast('No se pudo descargar: '+(e&&e.message||''))}}
 function run(fn,name){let d;try{d=fn()}catch(e){return err(e)}dl(name+'.pdf',d.output('blob'))}
 document.addEventListener('click',e=>{const f=e.target.dataset&&e.target.dataset.pv;if(!f)return;const r=S.rutas[e.target.dataset.r]||S.hist[e.target.dataset.r];if(!r)return;
- if(f.startsWith('LQ'))run(()=>pdfLiq(r,r.liq),f);else if(f.startsWith('CA')){const o=Object.values(r.omes||{}).find(x=>x.ca&&x.ca.folio===f);if(o)run(()=>pdfCanc(r,o),f)}else run(()=>pdfVale(r,r.vales[f]),f)});
+ if(f.startsWith('LQ'))run(()=>pdfLiq(r,r.liq),f);else if(f.startsWith('CA')){const o=Object.values(r.omes||{}).find(x=>x.ca&&x.ca.folio===f);if(o)run(()=>pdfCanc(r,[o]),f)}else run(()=>pdfVale(r,r.vales[f]),f)});
 
 /* reporte del día */
 const repRutas=()=>Object.values(S.rutas).filter(r=>r.cedis===S.ced).sort((a,b)=>String(a.unidad).localeCompare(String(b.unidad)));
@@ -664,47 +729,104 @@ async function pdfRep(){
  pie(d,'Reporte '+S.fecha);return d}
 $('repPdf').onclick=async()=>{const b=$('repPdf');b.disabled=true;toast('Generando PDF con fotos…');try{const d=await pdfRep();await dl('Reporte '+CED[S.ced]+' '+S.fecha+'.pdf',d.output('blob'))}catch(e){err(e)}finally{b.disabled=false}};
 
-/* productividad */
+/* productividad: mismo formato que la hoja Movs (PROG / REAL / VF / % / INCIDENCIA por unidad y día) */
 const monday=s=>{const d=pd(s);const k=(d.getDay()+6)%7;d.setDate(d.getDate()-k);return d};
-function stats(r){const os=omesOf(r),sol=os.filter(o=>o.tipo!=='Preventivo'),ok=t=>os.filter(o=>o.tipo===t&&o.estado==='Realizado').length,no=os.filter(o=>o.estado==='No realizado'),pe=os.filter(o=>(o.estado||'Pendiente')==='Pendiente');
- const real=os.filter(o=>o.estado==='Realizado').length;
- return{sol:sol.length,ins:ok('Instalación'),ret:ok('Retiro'),ree:ok('Reemplazo'),pre:ok('Preventivo'),no:no.length,pe:pe.length,tot:os.length,real,jus:no.map(o=>'OME '+o.ome+': '+o.motivo+(o.com?' ('+o.com+')':'')).join('; ')}}
+function stats(r){const os=omesOf(r),no=os.filter(o=>o.estado==='No realizado'),pe=os.filter(o=>(o.estado||'Pendiente')==='Pendiente');
+ return{no:no.length,pe:pe.length,tot:os.length,real:os.filter(o=>o.estado==='Realizado').length}}
 const pct=(a,b)=>b?Math.round(a/b*100)+'%':'—';
+const cuenta=o=>CUENTA.includes(o.tipo)?Math.max(1,parseInt(o.cnt,10)||1):1;
+function movs(r){
+ const P={},R={},mot={};CATS.forEach(c=>{P[c]=0;R[c]=0});let vf=0,pe=0;
+ omesOf(r).forEach(o=>{const c=CAT[o.tipo]||'OTROS',n=cuenta(o);P[c]+=n;
+  if(o.estado==='Realizado')R[c]+=n;else if(o.estado==='No realizado'){vf+=n;if(INC.includes(o.motivo))mot[o.motivo]=(mot[o.motivo]||0)+n}else pe+=n});
+ const pt=CATS.reduce((a,c)=>a+P[c],0),rt=CATS.reduce((a,c)=>a+R[c],0);
+ const auto=!pt?'':rt>=pt?'Sin incidencias':((Object.entries(mot).sort((a,b)=>b[1]-a[1])[0]||[''])[0]);
+ return{P,R,vf,pe,pt,rt,auto,inc:r.inc||auto}}
+const rutaId=r=>r.fecha+'_'+r.cedis+'_'+slug(r.unidad);
 $('pGo').onclick=async()=>{
  const m=monday($('pSem').value||S.fecha),e=new Date(m);e.setDate(e.getDate()+6);const a=ymd(m),b=ymd(e),k=$('pCed').value;
- $('prodRange').textContent=`Del ${dmy(a)} al ${dmy(b)}`;const btn=$('pGo');btn.disabled=true;
+ const sw=semISO(a);$('prodRange').textContent=`Semana ${sw.n} · del ${dmy(a)} al ${dmy(b)}`;const btn=$('pGo');btn.disabled=true;
  try{const j=await api('rutas',{desde:a,hasta:b,cedis:k});
-  const rs=Object.values(j.rutas||{}).filter(r=>!k||r.cedis===k).sort((x,y)=>(x.fecha+x.cedis+x.unidad).localeCompare(y.fecha+y.cedis+y.unidad));
-  S.prod={a,b,rs:rs.map(r=>({r,s:stats(r)}))};rProd()}catch(x){err(x)}finally{btn.disabled=false}
+  const rs=Object.values(j.rutas||{}).filter(r=>(!k||r.cedis===k)&&omesOf(r).length).sort((x,y)=>(x.fecha+x.cedis+x.unidad).localeCompare(y.fecha+y.cedis+y.unidad));
+  S.prod={a,b,k,rs:rs.map(r=>({id:rutaId(r),r,m:movs(r)}))};rProd()}catch(x){err(x)}finally{btn.disabled=false}
 };
 function rProd(){
- const P=S.prod;if(!P)return;const T={sol:0,ins:0,ret:0,ree:0,pre:0,no:0,real:0,tot:0},byC={};
- P.rs.forEach(({r,s})=>{const c=byC[r.cedis]||(byC[r.cedis]={sol:0,ins:0,ret:0,ree:0,pre:0,no:0,real:0,tot:0});for(const k in T){T[k]+=s[k];c[k]+=s[k]}});
- $('pKpi').innerHTML=`<div><b>${T.sol}</b>Solicitudes</div><div><b>${T.ins+T.ret+T.ree}</b>Movimientos realizados</div><div><b>${T.pre}</b>Preventivos</div><div><b>${T.no}</b>No realizados</div><div><b>${pct(T.real,T.tot)}</b>Cumplimiento</div>`;
- $('pRes').innerHTML=Object.entries(byC).map(([k,c])=>`<tr><td><b>${esc(CED[k]||k)}</b></td><td>${c.sol}</td><td>${c.ins}</td><td>${c.ret}</td><td>${c.ree}</td><td>${c.pre}</td><td>${c.no}</td><td>${pct(c.real,c.tot)}</td></tr>`).join('')||'<tr><td colspan="8"><div class="empty">Sin datos en la semana.</div></td></tr>';
- $('pDet').innerHTML=P.rs.map(({r,s})=>`<tr><td>${dmy(r.fecha)}</td><td>${esc(CED[r.cedis]||r.cedis)}</td><td>${esc(r.unidad)}</td><td>${esc(r.operador)}</td><td>${s.sol}</td><td>${s.ins}</td><td>${s.ret}</td><td>${s.ree}</td><td>${s.pre}</td><td>${s.no}</td><td>${s.pe}</td><td>${pct(s.real,s.tot)}</td><td>${esc(s.jus)}</td></tr>`).join('');
+ const P=S.prod;if(!P)return;const T={pt:0,rt:0,vf:0,pe:0},byC={};
+ P.rs.forEach(({r,m})=>{const c=byC[r.cedis]||(byC[r.cedis]={pt:0,rt:0,vf:0,pe:0});for(const k in T){T[k]+=m[k];c[k]+=m[k]}});
+ $('pKpi').innerHTML=`<div><b>${T.pt}</b>Programado</div><div><b>${T.rt}</b>Realizado</div><div><b>${T.vf}</b>Visitas en falso (VF)</div>${T.pe?`<div><b>${T.pe}</b>Sin liquidar</div>`:''}<div><b>${pct(T.rt,T.pt)}</b>Cumplimiento</div>`;
+ $('pRes').innerHTML=Object.entries(byC).map(([k,c])=>`<tr><td><b>${esc(CED[k]||k)}</b></td><td>${c.pt}</td><td>${c.rt}</td><td>${c.vf}</td><td>${c.pe||''}</td><td>${pct(c.rt,c.pt)}</td></tr>`).join('')||'<tr><td colspan="6"><div class="empty">Sin datos en la semana.</div></td></tr>';
+ const ed=SES.rol&&SES.rol!=='op';
+ $('pDet').innerHTML=P.rs.map(({id,r,m})=>`<tr><td>${dmy(r.fecha)}</td><td>${esc(CED[r.cedis]||r.cedis)}</td><td><b>${esc(r.unidad)}</b></td><td>${esc(r.operador)}</td>${CATS.map(c=>`<td class="pg">${m.P[c]||''}</td>`).join('')}<td class="pg"><b>${m.pt}</b></td>${CATS.map(c=>`<td>${m.R[c]||''}</td>`).join('')}<td>${m.vf?'<b style="color:var(--red)">'+m.vf+'</b>':''}</td><td><b>${m.rt}</b></td><td>${pct(m.rt,m.pt)}</td><td>${ed?`<select class="inc" data-inc="${esc(id)}"><option value="">Automática${m.auto?': '+esc(m.auto):' (sin dato)'}</option>${INC.map(x=>`<option${r.inc===x?' selected':''}>${esc(x)}</option>`).join('')}</select>`:esc(m.inc)}${m.pe?`<div class="muted">${m.pe} OME(s) sin liquidar</div>`:''}</td></tr>`).join('')||'<tr><td colspan="21"><div class="empty">Sin OMEs en la semana.</div></td></tr>';
 }
-const PH=['Fecha','CEDIS','Unidad','Instalador','Solicitudes','Instalaciones','Retiros','Reemplazos','Preventivos','No realizados','Pendientes','Cumplimiento','Justificación'];
-const pRows=()=>S.prod.rs.map(({r,s})=>[dmy(r.fecha),CED[r.cedis]||r.cedis,r.unidad,r.operador||'',s.sol,s.ins,s.ret,s.ree,s.pre,s.no,s.pe,pct(s.real,s.tot),s.jus]);
-$('pCopy').onclick=async()=>{if(!S.prod)return toast('Consulta primero una semana');const tsv=[PH].concat(pRows()).map(r=>r.map(c=>String(c).replace(/[\t\n]/g,' ')).join('\t')).join('\n');try{await navigator.clipboard.writeText(tsv);toast('Copiado. Pégalo en tu Excel.')}catch(e){toast('No se pudo copiar en esta vista')}};
+$('pDet').addEventListener('change',async e=>{const s=e.target;if(!s.dataset||!s.dataset.inc)return;const x=S.prod&&S.prod.rs.find(z=>z.id===s.dataset.inc);if(!x)return;s.disabled=true;
+ try{const j=await enq(()=>api('upsert',{id:x.id,unidad:x.r.unidad,patch:{inc:s.value}}));x.r=j.ruta;x.m=movs(x.r);if(S.rutas[x.id])S.rutas[x.id]=j.ruta;toast('Incidencia guardada');rProd()}catch(z){err(z)}finally{s.disabled=false}});
+/* hoja con las mismas columnas de Movs (B = UNIDAD … DS = % semana), para copiar y pegar en el archivo nacional */
+const DIAS=['LUN','MAR','MIÉ','JUE','VIE','SÁB'];
+const CEDN={CUN:'CANCUN',PDC:'PLAYA DEL CARMEN',CZM:'COZUMEL',CRP:'CARRILLO PUERTO',TIZ:'TIZIMIN',VLD:'VALLADOLID',CHT:'CHETUMAL'};
+const ORDC=['CUN','PDC','CHT','CZM','VLD','CRP','TIZ'];
+const colL=n=>{let s='';while(n>0){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=(n-1-m)/26|0}return s};
+function semISO(s){const d=pd(s);d.setDate(d.getDate()+3-((d.getDay()+6)%7));const j=new Date(d.getFullYear(),0,4);return{n:1+Math.round(((d-j)/864e5-3+((j.getDay()+6)%7))/7),y:d.getFullYear()}}
+function movsTabla(){
+ const P=S.prod,by={};P.rs.forEach(x=>{by[x.r.cedis+'|'+x.r.unidad+'|'+x.r.fecha]=x});
+ const fechas=[0,1,2,3,4,5].map(i=>{const d=pd(P.a);d.setDate(d.getDate()+i);return ymd(d)});
+ const filas=[];ORDC.filter(c=>!P.k||c===P.k).forEach(c=>{const us=unis(c).map(u=>u.n).filter(u=>u!=='EXTERNO');
+  P.rs.forEach(x=>{if(x.r.cedis===c&&x.r.unidad!=='EXTERNO'&&!us.includes(x.r.unidad))us.push(x.r.unidad)});
+  us.forEach(u=>filas.push({c,u,d:fechas.map(f=>by[c+'|'+u+'|'+f]||null)}))});
+ return{fechas,filas}}
+function filaMovs(x,row){
+ const a=[],put=(col,v,f,z)=>{a[col]={v,f,z}};
+ put(2,/^\d+$/.test(x.u)?Number(x.u):x.u);put(3,'SUR');put(4,'QUINTANA ROO');put(5,CEDN[x.c]||x.c);
+ const sum=(c1,c2)=>'SUM('+colL(c1)+row+':'+colL(c2)+row+')',pc=(t,p)=>'IF('+colL(p)+row+'=0,"",'+colL(t)+row+'/'+colL(p)+row+')';
+ x.d.forEach((z,i)=>{const s=6+17*i,m=z?z.m:null;
+  CATS.forEach((c,j)=>{put(s+j,m?m.P[c]:0);put(s+7+j,m?m.R[c]:0)});
+  put(s+6,m?m.pt:0,sum(s,s+5));put(s+13,m?m.vf:0);put(s+14,m?m.rt:0,sum(s+7,s+12));
+  put(s+15,m&&m.pt?m.rt/m.pt:'',pc(s+14,s+6),'0%');put(s+16,m?m.inc:'')});
+ for(let j=0;j<=14;j++)put(108+j,[0,1,2,3,4,5].reduce((t,i)=>t+(Number(a[6+17*i+j].v)||0),0),[0,1,2,3,4,5].map(i=>colL(6+17*i+j)+row).join('+'));
+ put(123,a[114].v?a[122].v/a[114].v:'',pc(122,114),'0%');
+ return a}
+function hojaMovs(){
+ const {fechas,filas}=movsTabla(),ws={},n=filas.length,ult=6+Math.max(n,1);
+ const set=(r,c,v,f,z)=>{const o={};if(f)o.f=f;if(typeof v==='number'){o.t='n';o.v=v}else{o.t='s';o.v=v==null?'':String(v)}if(z)o.z=z;ws[colL(c)+r]=o};
+ set(2,2,'PRODUCTIVIDAD MOVILIDAD');set(3,2,'Semana '+semISO(S.prod.a).n);
+ fechas.forEach((f,i)=>{const s=6+17*i,[y,m,d]=f.split('-').map(Number);set(2,s,DIAS[i]);set(3,s,(Date.UTC(y,m-1,d)-Date.UTC(1899,11,30))/864e5,null,'dd/mm/yyyy');set(5,s,'PROG');set(5,s+7,'REAL');
+  CATS.concat('TOT').forEach((h,j)=>set(6,s+j,h));CATS.concat('VF','TOT','%','INCIDENCIA').forEach((h,j)=>set(6,s+7+j,h))});
+ set(3,108,'SEMANA');set(5,108,'PROG');set(5,115,'REAL');CATS.concat('TOT').forEach((h,j)=>set(6,108+j,h));CATS.concat('VF','TOT','%').forEach((h,j)=>set(6,115+j,h));
+ ['UNIDAD','REGION','ZONA','CEDIS'].forEach((h,j)=>set(6,2+j,h));
+ for(let c=6;c<=122;c++){const k=c>=108?null:(c-6)%17;if(k===15||k===16)continue;set(4,c,0,'SUBTOTAL(9,'+colL(c)+'7:'+colL(c)+ult+')')}
+ filas.forEach((x,i)=>{const row=7+i,a=filaMovs(x,row);a.forEach((cell,c)=>{if(cell)set(row,c,cell.v,cell.f,cell.z)})});
+ ws['!ref']='A1:'+colL(123)+ult;ws['!cols']=[{wch:2},{wch:9},{wch:6},{wch:14},{wch:18}];
+ return{ws,filas}}
+$('pCopy').onclick=async()=>{if(!S.prod)return toast('Consulta primero una semana');const {filas}=movsTabla();
+ const tsv=filas.map((x,i)=>{const a=filaMovs(x,7+i),o=[];for(let c=2;c<=123;c++){const v=a[c]?a[c].v:'';o.push(typeof v==='number'?String(Math.round(v*10000)/10000):String(v||'').replace(/[\t\n]/g,' '))}return o.join('\t')}).join('\n');
+ try{await navigator.clipboard.writeText(tsv);toast('Copiadas '+filas.length+' filas (desde UNIDAD). Pégalas en la columna B de Movs.')}catch(e){toast('No se pudo copiar en esta vista; usa Descargar Excel')}};
 $('pXls').onclick=()=>{if(!S.prod)return toast('Consulta primero una semana');if(!window.XLSX)return toast('El generador de Excel aún se está cargando');
- const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([PH].concat(pRows())),'Productividad');
- const det=[['Fecha','CEDIS','Unidad','Instalador','OME','Movimiento','NUD','Cliente','Dirección','Estado','Hora','Motivo','Comentario','Eco entregado','Serie entregada','Eco recogido','Serie recogida','Vale salida','Vale entrada','Liquidación']];
- S.prod.rs.forEach(({r})=>omesOf(r).forEach(o=>det.push([dmy(r.fecha),CED[r.cedis]||r.cedis,r.unidad,r.operador||'',o.ome,o.tipo,o.nud,o.cli,o.dir,o.estado||'Pendiente',o.hora||'',o.motivo||'',o.com||'',o.ent&&o.ent.eco||'',o.ent&&o.ent.serie||'',o.rec&&o.rec.eco||'',o.rec&&o.rec.serie||'',o.vs||'',o.ve||'',r.liq&&r.liq.folio||''])));
+ const wb=XLSX.utils.book_new(),{ws}=hojaMovs();XLSX.utils.book_append_sheet(wb,ws,'REP PRODUCTIVIDAD');
+ const det=[['Fecha','CEDIS','Unidad','Instalador','OME','Movimiento','Categoría','NUD','Cliente','Dirección','Estado','Hora','Motivo','Comentario','Eco entregado','Serie entregada','Eco recogido','Serie recogida','Vale salida','Vale entrada','Cancelación','Liquidación']];
+ S.prod.rs.forEach(({r})=>omesOf(r).forEach(o=>det.push([dmy(r.fecha),CED[r.cedis]||r.cedis,r.unidad,r.operador||'',o.ome,o.tipo,CAT[o.tipo]||'OTROS',o.nud,o.cli,o.dir,o.estado==='No realizado'?'VF':o.estado||'Sin liquidar',o.hora||'',o.motivo||'',o.com||'',o.ent&&o.ent.eco||'',o.ent&&o.ent.serie||'',o.rec&&o.rec.eco||'',o.rec&&o.rec.serie||'',o.vs||'',o.ve||'',o.ca&&o.ca.folio||'',r.liq&&r.liq.folio||''])));
  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(det),'Detalle OMEs');
- dl('Productividad '+S.prod.a+' al '+S.prod.b+'.xlsx',new Uint8Array(XLSX.write(wb,{bookType:'xlsx',type:'array'})));
+ const sw=semISO(S.prod.a);dl('REP PRODUCTIVIDAD S'+sw.n+"-"+String(sw.y).slice(2)+(S.prod.k?' '+S.prod.k:'')+'.xlsx',new Uint8Array(XLSX.write(wb,{bookType:'xlsx',type:'array'})));
 };
 
-/* folios */
+/* folios: búsqueda por fecha, CEDIS, tipo de documento, folio, activo, serie u OME */
+const llaves=a=>a.map(s=>String(s||'').toLowerCase().replace(/\s+/g,'')).filter(Boolean).join('|');
 $('hGo').onclick=async()=>{
  const a=$('hDe').value,b=$('hA').value,k=$('hCed').value;if(!a||!b)return;if(a>b)return toast('La fecha Desde debe ser anterior a Hasta');
  const btn=$('hGo');btn.disabled=true;
  try{const j=await api('rutas',{desde:a,hasta:b,cedis:k});S.hist={};const L=[];
-  Object.entries(j.rutas||{}).forEach(([id,r])=>{if(k&&r.cedis!==k)return;S.hist[id]=r;Object.values(r.vales||{}).forEach(v=>L.push({f:v.folio,t:v.tipo==='S'?'Vale de salida':'Vale de entrada',r,id,op:v.operador}));if(r.liq)L.push({f:r.liq.folio,t:'Liquidación',r,id,op:r.liq.operador});Object.values(r.omes||{}).forEach(o=>{if(o.ca&&!o.del)L.push({f:o.ca.folio,t:'Cancelación de equipo',r,id,op:r.operador})})});
-  L.sort((x,y)=>(y.r.fecha+y.f).localeCompare(x.r.fecha+x.f));
-  $('hList').innerHTML=L.map(x=>`<tr><td><b>${esc(x.f)}</b></td><td>${esc(x.t)}</td><td>${dmy(x.r.fecha)}</td><td>${esc(CED[x.r.cedis]||x.r.cedis)}</td><td>${esc(x.r.unidad)}</td><td>${esc(x.op)}</td><td><button class="sm" data-pv="${esc(x.f)}" data-r="${esc(x.id)}">PDF</button></td></tr>`).join('')||'<tr><td colspan="7"><div class="empty">Sin folios en el periodo.</div></td></tr>';
+  Object.entries(j.rutas||{}).forEach(([id,r])=>{if(k&&r.cedis!==k)return;S.hist[id]=r;
+   Object.values(r.vales||{}).forEach(v=>L.push({f:v.folio,t:v.tipo==='S'?'Vale de salida':'Vale de entrada',r,id,op:v.operador,n:(v.items||[]).length+' equipo(s)',k:llaves([v.folio].concat(...(v.items||[]).map(i=>[i.eco,i.serie,i.ome])))}));
+   if(r.liq)L.push({f:r.liq.folio,t:'Liquidación',r,id,op:r.liq.operador,n:(r.liq.omes||[]).length+' OME(s)',k:llaves([r.liq.folio].concat(...(r.liq.omes||[]).map(o=>[o.ome,o.ent&&o.ent.eco,o.ent&&o.ent.serie,o.rec&&o.rec.eco,o.rec&&o.rec.serie])))});
+   Object.values(r.omes||{}).forEach(o=>{if(o&&o.ca&&!o.del)L.push({f:o.ca.folio,t:'Vale de cancelación',r,id,op:r.operador,n:'OME '+(o.ome||'')+' · '+(o.cli||''),k:llaves([o.ca.folio,o.ome,o.rec&&o.rec.eco,o.rec&&o.rec.serie])})})});
+  L.sort((x,y)=>(y.r.fecha+y.f).localeCompare(x.r.fecha+x.f));S.hL=L;rHist();
  }catch(x){err(x)}finally{btn.disabled=false}
 };
+function rHist(){
+ if(!S.hL)return;const t=$('hTipo').value,q=val('hQ').toLowerCase().replace(/\s+/g,'');
+ const F=S.hL.filter(x=>(!t||x.t===t)&&(!q||x.k.includes(q)));
+ $('hCuenta').textContent=F.length+' documento(s)'+(F.length!==S.hL.length?' de '+S.hL.length+' en el periodo':'');
+ $('hList').innerHTML=F.map(x=>`<tr><td><b>${esc(x.f)}</b></td><td>${esc(x.t)}</td><td>${dmy(x.r.fecha)}</td><td>${esc(CED[x.r.cedis]||x.r.cedis)}</td><td>${esc(x.r.unidad)}</td><td>${esc(x.op)}</td><td>${esc(x.n)}</td><td><button class="sm" data-pv="${esc(x.f)}" data-r="${esc(x.id)}">PDF</button></td></tr>`).join('')||'<tr><td colspan="8"><div class="empty">Sin documentos con esos datos en el periodo.</div></td></tr>';
+}
+$('hTipo').onchange=rHist;$('hQ').oninput=rHist;$('hQ').onkeydown=e=>{if(e.key==='Enter')S.hL?rHist():$('hGo').click()};
 
 /* catálogos */
 $('cCed').onchange=fillCat;
