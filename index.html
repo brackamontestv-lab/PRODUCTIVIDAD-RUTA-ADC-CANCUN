@@ -203,6 +203,18 @@ fieldset{border:2px dashed var(--line);border-radius:12px;padding:10px;margin:10
 </section>
 </main>
 <div id="toast" role="status"></div>
+<dialog id="dCa" style="border:0;border-radius:14px;padding:0;width:min(96vw,460px);max-height:92vh">
+<form method="dialog" style="padding:16px;display:grid;gap:10px">
+<h3 style="margin:0">Vale de cancelación</h3><p class="muted" id="caInfo" style="margin:0"></p>
+<label>Motivo de la cancelación<select id="caMot"><option value="">Selecciona</option><option>VENTA BAJA</option><option>LOCAL CERRADO</option><option>MAL USO DEL EQUIPO</option><option>CANCELACION SOLICITADA POR EL CLIENTE</option><option>OTROS</option></select></label>
+<label>Especifique<input id="caEsp"></label>
+<label>Condiciones del equipo<input id="caCond" placeholder="Ej. Completo, sin parrillas, golpe en puerta"></label>
+<label>Nombre del dueño (Sr./Sra.) — opcional<input id="caSr"></label>
+<label>Teléfono — opcional<input id="caTel" inputmode="tel"></label>
+<label>No. de contrato — opcional<input id="caCon"></label>
+<p class="muted" style="margin:0;font-size:12px">Los datos que no captures quedan en blanco para llenarse a mano.</p>
+<div class="row"><button id="caGo" type="button">Generar vale foliado</button><button class="sec" value="x">Cancelar</button></div>
+</form></dialog>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
@@ -355,7 +367,7 @@ function rCarga(r){
  const k=rid();if(S.lastRid!==k){S.lastRid=k;S.rutaTocada=false}
  if(!S.rutaTocada)$('fRuta').checked=!!(r&&Object.values(r.vales||{}).some(v=>v.tipo==='S'));
  const os=omesOf(r);
- $('cargaList').innerHTML=os.length?os.map(o=>`<tr><td><b>${esc(o.ome)}</b></td><td><span class="tag t-${esc(o.tipo)}">${esc(o.tipo)}</span></td><td>${esc(o.nud)}</td><td>${esc(o.cli)}<div class="muted">${esc(o.dir)}</div></td><td>${o.ent?'<div>Entrega: '+esc(eqTxt(o.ent))+'</div>':''}${o.rec?'<div>'+(o.tipo==='Preventivo'?'Equipo: ':'Recoge: ')+esc(eqTxt(o.rec))+'</div>':''}</td><td class="${o.estado==='No realizado'?'e-No':'e-'+esc(o.estado||'Pendiente')}">${esc(o.estado||'Pendiente')}${o.vs?'<div class="muted">'+esc(o.vs)+'</div>':''}${o.enRuta?'<div class="muted">Agregada en ruta · '+(o.visto?'Enterado '+esc(o.visto):'<b style="color:var(--red)">Sin confirmar</b>')+'</div>':''}</td><td><button class="sec sm" data-ed="${esc(o.id)}">Editar</button> <button class="sec sm" data-del="${esc(o.id)}">Quitar</button></td></tr>`).join(''):`<tr><td colspan="7"><div class="empty">${S.uni?'Sin OMEs cargadas para esta unidad y fecha.':'Indica la unidad arriba para empezar.'}</div></td></tr>`;
+ $('cargaList').innerHTML=os.length?os.map(o=>`<tr><td><b>${esc(o.ome)}</b></td><td><span class="tag t-${esc(o.tipo)}">${esc(o.tipo)}</span></td><td>${esc(o.nud)}</td><td>${esc(o.cli)}<div class="muted">${esc(o.dir)}</div></td><td>${o.ent?'<div>Entrega: '+esc(eqTxt(o.ent))+'</div>':''}${o.rec?'<div>'+(o.tipo==='Preventivo'?'Equipo: ':'Recoge: ')+esc(eqTxt(o.rec))+'</div>':''}</td><td class="${o.estado==='No realizado'?'e-No':'e-'+esc(o.estado||'Pendiente')}">${esc(o.estado||'Pendiente')}${o.vs?'<div class="muted">'+esc(o.vs)+'</div>':''}${o.enRuta?'<div class="muted">Agregada en ruta · '+(o.visto?'Enterado '+esc(o.visto):'<b style="color:var(--red)">Sin confirmar</b>')+'</div>':''}</td><td>${o.tipo==='Retiro'?`<button class="sm" data-ca="${esc(o.id)}">${o.ca?'Cancelación '+esc(o.ca.folio):'Vale de cancelación'}</button> `:''}<button class="sec sm" data-ed="${esc(o.id)}">Editar</button> <button class="sec sm" data-del="${esc(o.id)}">Quitar</button></td></tr>`).join(''):`<tr><td colspan="7"><div class="empty">${S.uni?'Sin OMEs cargadas para esta unidad y fecha.':'Indica la unidad arriba para empezar.'}</div></td></tr>`;
 }
 $('fOper').onchange=()=>upd({operador:val('fOper')}).then(()=>toast('Instalador guardado')).catch(err);
 function eqForm(p){const e={};FE.forEach(f=>e[f.toLowerCase()]=val('f'+p+f));e.tipo=leeTipo($('f'+p+'Tipo'));e.cant=Math.max(1,parseInt(e.cant,10)||1);return e}
@@ -487,10 +499,29 @@ $('liqClose').onclick=async()=>{
 };
 $('liqPdf').onclick=()=>{const r=cur();if(r&&r.liq)run(()=>pdfLiq(r,r.liq),r.liq.folio)};
 
+/* vale de cancelación */
+let caId=null;
+document.addEventListener('click',e=>{const id=e.target.dataset&&e.target.dataset.ca;if(!id)return;const r=cur(),o=r&&r.omes&&r.omes[id];if(!o)return;
+ if(o.ca)return run(()=>pdfCanc(r,o),o.ca.folio);
+ caId=id;$('caInfo').textContent='OME '+(o.ome||'')+' · '+(o.cli||'')+(o.rec?' · '+eqTxt(o.rec):'');['caMot','caEsp','caCond','caSr','caTel','caCon'].forEach(i=>$(i).value='');$('dCa').showModal()});
+$('caGo').onclick=async()=>{
+ const r=cur(),o=r&&r.omes&&r.omes[caId];if(!o)return;
+ if(!$('caMot').value)return toast('Selecciona el motivo de la cancelación');
+ const b=$('caGo');b.disabled=true;
+ try{const folio=await nextFolio('CA',S.ced);
+  const ca={folio,mot:$('caMot').value,esp:val('caEsp'),cond:val('caCond'),sr:val('caSr'),tel:val('caTel'),con:val('caCon'),ts:Date.now()};
+  const nr=await upd({omes:{[caId]:{ca}}});$('dCa').close();toast('Vale de cancelación '+folio+' generado');
+  const oo=(nr&&nr.omes&&nr.omes[caId])||Object.assign({},o,{ca});run(()=>pdfCanc(nr||r,oo),folio)}catch(e){err(e)}finally{b.disabled=false}
+};
+
 /* PDF */
 const W=279.4,M=10;
-let LOGO=null;fetch('logo.png').then(r=>r.ok?r.blob():null).then(b=>{if(!b)return;const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{LOGO={u:fr.result,r:im.width/im.height}};im.src=fr.result};fr.readAsDataURL(b)}).catch(()=>{});
-function logo(d,x,y,h){if(!LOGO)return 0;const w=h*LOGO.r;try{d.addImage(LOGO.u,'PNG',x,y,w,h)}catch(e){return 0}return w+4}
+const LOGOS={};[['gepp','logo.png'],['pepsi','logo-pepsi.png'],['adc','logo-adc.png']].forEach(([k,f])=>fetch(f).then(r=>r.ok?r.blob():null).then(b=>{if(!b)return;const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{LOGOS[k]={u:fr.result,r:im.width/im.height}};im.src=fr.result};fr.readAsDataURL(b)}).catch(()=>{}));
+function logo(d,k,x,y,h,der){const L=LOGOS[k];if(!L)return 0;const w=h*L.r;try{d.addImage(L.u,'PNG',der?x-w:x,y,w,h)}catch(e){return 0}return w+4}
+const AZ=[38,78,158],AZF=[79,129,189],ROJO=[205,30,45];
+function labA(d,l,v,x,y,x2,it){d.setTextColor(...AZ);d.setFont('helvetica',it?'italic':'normal');d.setFontSize(9.5);d.text(l,x,y);const lw=d.getTextWidth(l)+2;d.setTextColor(0);d.setFont('helvetica','normal');d.text(String(v==null?'':v),x+lw+1,y-.5);d.setDrawColor(...AZ);d.setLineWidth(.25);d.line(x+lw,y+.8,x2,y+.8);d.setDrawColor(0)}
+const BT={theme:'grid',styles:{font:'helvetica',fontSize:7,cellPadding:.9,lineColor:AZF,lineWidth:.25,textColor:[0,0,0],minCellHeight:5.2,valign:'middle',overflow:'ellipsize'},headStyles:{fillColor:AZF,textColor:255,fontStyle:'normal',halign:'center',fontSize:8,minCellHeight:6.2},margin:{left:M,right:M}};
+function cajasA(d,arr,y,ancho){const n=arr.length,g=6,w=(ancho-2*M-g*(n-1))/n;d.setDrawColor(...AZ);d.setLineWidth(.35);d.setTextColor(...AZ);d.setFont('helvetica','bolditalic');d.setFontSize(7.5);arr.forEach((t,i)=>{const x=M+i*(w+g);d.roundedRect(x,y,w,26,4,4);d.text(d.splitTextToSize(t,w-8),x+w/2,y+20,{align:'center'})});d.setTextColor(0);d.setDrawColor(0)}
 const TS={theme:'grid',styles:{font:'helvetica',fontSize:7.5,cellPadding:1.2,lineColor:[0,0,0],lineWidth:.2,textColor:[0,0,0],minCellHeight:5.6,valign:'middle',overflow:'linebreak'},headStyles:{fillColor:[45,45,45],textColor:255,fontStyle:'bold',halign:'center',fontSize:7.5},margin:{left:M,right:M}};
 const tbl=(d,o)=>{d.autoTable(Object.assign({},TS,o));return d.lastAutoTable.finalY};
 const fillR=(rows,n,c)=>{rows=rows.map(r=>r.map(x=>x==null?'':String(x)));while(rows.length<n)rows.push(Array(c).fill(''));return rows};
@@ -499,24 +530,67 @@ function lab(d,l,v,x,y,w){d.setFont('helvetica','bold');d.setFontSize(9.5);d.tex
 function firmas(d,arr,y){if(y>186){d.addPage();y=40}const n=arr.length,g=8,w=(W-2*M-g*(n-1))/n;d.setFont('helvetica','bold');d.setFontSize(7.5);arr.forEach((t,i)=>{const x=M+i*(w+g);d.setLineWidth(.3);d.roundedRect(x,y-18,w,27,2,2);d.line(x+5,y,x+w-5,y);d.text(d.splitTextToSize(t,w-8),x+w/2,y+4,{align:'center'})})}
 function pie(d,f){const n=d.getNumberOfPages();for(let i=1;i<=n;i++){d.setPage(i);d.setFont('helvetica','normal');d.setFontSize(7);d.setTextColor(110);d.text('Generado '+new Date().toLocaleString('es-MX')+' · '+f+' · Hoja '+i+' de '+n,M,211);d.setTextColor(0)}}
 function pdfVale(r,v){
- const d=J(),E=v.tipo==='E',lx=M+logo(d,M,6,13);
- d.setFont('helvetica','bold');d.setFontSize(10);d.text(razon(),lx,13);d.setFont('helvetica','normal');d.text('CEDIS '+(CED[r.cedis]||r.cedis),lx,18);
- d.setFont('helvetica','bold');d.setFontSize(16);d.text(E?'VALE DE ENTRADA':'VALE DE SALIDA',W/2+22,16,{align:'center'});
- d.setFontSize(13);d.setTextColor(200,0,0);d.text('Nº '+v.folio,W-M,13,{align:'right'});d.setTextColor(0);
- lab(d,'Fecha:',dmy(r.fecha),W-75,21,W-M);
- lab(d,'Nombre del instalador:',v.operador,M,29,150);lab(d,E?'Hora de entrada:':'Hora de salida:',v.hora,175,29,W-M);
- lab(d,'No. Unidad:',r.unidad,M,36,75);lab(d,'Placas:',v.placas,85,36,150);
+ const d=J(),E=v.tipo==='E';
+ logo(d,'gepp',M,6,15);
+ d.setTextColor(...AZ);d.setFont('helvetica','bolditalic');d.setFontSize(10.5);d.text(razon(),W/2,12,{align:'center'});
+ d.setFont('helvetica','bold');d.setFontSize(18);d.text(E?'VALE DE ENTRADA':'VALE DE SALIDA',W/2,21,{align:'center'});
+ d.setTextColor(...ROJO);d.setFont('helvetica','normal');d.setFontSize(15);d.text('Nº   '+v.folio,W-M-6,14,{align:'right'});d.setTextColor(0);
+ labA(d,'Fecha:',dmy(r.fecha),W-82,24,W-M);
+ labA(d,'Nombre del instalador:',v.operador,M,31,W-M);
+ labA(d,'No. Unidad:',r.unidad,M,38,62);labA(d,'Placas:',v.placas,74,38,132);labA(d,E?'Hora de Entrada':'Hora de Salida',v.hora,150,38,222,true);
  const rows=v.items.map(i=>[i.cant||1,i.tipo,i.modelo,i.marca,i.eco,i.serie,i.ome,i.nud,i.cli+(E&&i.mov?' — '+i.mov:'')]);
- let y=tbl(d,{startY:41,head:[['Cantidad','Tipo de Equipo','Modelo','Marca','No. Económico','No. Serie','No. de OME','NUD','Cliente']],body:fillR(rows,12,9),columnStyles:{0:{cellWidth:16,halign:'center'},1:{cellWidth:28},8:{cellWidth:68}}});
- const ob=v.obs?d.splitTextToSize(String(v.obs),W-2*M-4).map(t=>[t]):[];y=tbl(d,{startY:y,head:[['Observaciones']],body:fillR(ob,6,1)});
- firmas(d,['NOMBRE Y FIRMA DEL ALMACENISTA','NOMBRE Y FIRMA DEL INSTALADOR','NOMBRE Y FIRMA DEL JEFE DE MOVIMIENTOS','NOMBRE Y FIRMA DE VIGILANCIA VO.BO.'],y+22);
+ d.autoTable(Object.assign({},BT,{startY:42,head:[['Cantidad','Tipo de Equipo','Modelo','Marca','No. Económico','No. Serie','No de OME','Nud','Cliente']],body:fillR(rows,18,9),columnStyles:{0:{cellWidth:15,halign:'center'},1:{cellWidth:30},2:{cellWidth:28},3:{cellWidth:26},4:{cellWidth:25},5:{cellWidth:27},6:{cellWidth:22},7:{cellWidth:18}}}));
+ let y=d.lastAutoTable.finalY+3;
+ const ob=v.obs?d.splitTextToSize(String(v.obs),W-2*M-4).map(t=>[t]):[];
+ d.autoTable(Object.assign({},BT,{startY:y,head:[[{content:'Observaciones',styles:{fontStyle:'bold',lineWidth:0}}]],body:fillR(ob,4,1),styles:Object.assign({},BT.styles,{lineWidth:{bottom:.25,top:0,left:0,right:0}})}));
+ cajasA(d,['NOMBRE Y FIRMA DEL ALMACENISTA','NOMBRE Y FIRMA DEL INSTALADOR','NOMBRE Y FIRMA DEL JEFE DE MOVIMIENTOS','NOMBRE Y FIRMA DE VIGILANCIA VO.BO'],d.lastAutoTable.finalY+4,W);
  pie(d,v.folio);return d;
+}
+const MOTIVOS_CA=['VENTA BAJA','LOCAL CERRADO','OTROS','MAL USO DEL EQUIPO','CANCELACION SOLICITADA POR EL CLIENTE'];
+const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+function pdfCanc(r,o){
+ if(!window.jspdf)throw new Error('El generador de PDF aún se está cargando');
+ const d=new window.jspdf.jsPDF({orientation:'portrait',unit:'mm',format:'letter'}),P=215.9,c=o.ca||{},e=o.rec||{},X=14,R=P-14;
+ logo(d,'gepp',X,11,13);
+ d.setTextColor(...AZ);d.setFont('helvetica','bold');d.setFontSize(15);d.text('BEBIDAS PURIFICADAS, S. DE R.L. C.V.',P/2+18,17,{align:'center'});
+ d.setFont('helvetica','normal');d.setFontSize(10.5);d.text('CANCELACION DE EQUIPO',P/2+12,26,{align:'center'});
+ d.setFont('helvetica','bold');d.setFontSize(14);d.text(r.cedis,R,27,{align:'right'});
+ d.setTextColor(...ROJO);d.setFont('helvetica','normal');d.setFontSize(14);d.text('Nº   '+c.folio,P/2+46,33,{align:'center'});d.setTextColor(0);
+ const [yy,mm,dd]=r.fecha.split('-');
+ const L=(l,v,x,y,x2)=>{d.setTextColor(...AZ);d.setFont('helvetica','normal');d.setFontSize(10);d.text(l,x,y);const w=d.getTextWidth(l)+1;d.setTextColor(0);d.text(String(v||''),x+w+2,y-.6);d.setDrawColor(...AZ);d.setLineWidth(.25);d.line(x+w,y+.7,x2,y+.7);d.setDrawColor(0)};
+ L('No. de Contrato:',c.con,X,46,128);L('a',+dd,131,46,146);L('de',MESES[+mm-1],149,46,175);L('de',yy,178,46,R);
+ L('Por medio de la presente se hace constar que recibimos del Sr. (a)',c.sr,X,57,R);
+ L('dueño del negocio denominado:',o.cli,X,67,R);
+ L('Ubicado en:',o.dir,X,77,118);L('No.',c.num,121,77,138);L('Colonia:',c.col,141,77,R);
+ L('Entre la calle:',c.c1,X,87,128);L('y la calle',c.c2,131,87,R);
+ L('Teléfono:',c.tel,X,97,128);L('C.P.',c.cp,131,97,R);
+ L('Delegación o Municipio:',c.mun,X,107,R);
+ L('El equipo propiedad de:',razon(),X,117,128);d.setTextColor(...AZ);d.text('que consta de:',129,117);d.setTextColor(0);
+ const fil=[[e.cant||1,e.tipo||'',e.marca||'',e.modelo||'',e.serie||'',e.eco||'',c.cond||'']];
+ d.autoTable(Object.assign({},BT,{startY:120,margin:{left:X,right:P-R},head:[['CANT.','E Q U I P O','MARCA','MODELO','SERIE','ACTIVO','CONDICIONES']],body:fillR(fil,5,7),
+  styles:Object.assign({},BT.styles,{fontSize:8,lineWidth:{left:.3,right:.3,top:0,bottom:0}}),headStyles:Object.assign({},BT.headStyles,{fontStyle:'bold'}),
+  columnStyles:{0:{cellWidth:13,halign:'center'},1:{cellWidth:47},2:{cellWidth:21},3:{cellWidth:21},4:{cellWidth:21},5:{cellWidth:21}}}));
+ let y=d.lastAutoTable.finalY;d.setDrawColor(...AZ);d.setLineWidth(.3);d.line(X,y,R,y);
+ y+=6;d.setFillColor(...AZF);d.rect(X,y,R-X,6,'F');d.setTextColor(255);d.setFont('helvetica','bold');d.setFontSize(8.5);d.text('MOTIVO DE LA CANCELACION',P/2,y+4.2,{align:'center'});
+ d.rect(X,y,R-X,36);
+ d.setFont('helvetica','normal');d.setFontSize(8);d.setTextColor(...AZ);
+ const pos=[[X+2,y+11,X+42],[X+2,y+16,X+42],[X+2,y+21,X+42],[X+70,y+11,X+136],[X+70,y+16,X+136]];
+ MOTIVOS_CA.forEach((m,i)=>{const [tx,ty,bx]=pos[i];d.text(m,tx,ty);d.rect(bx,ty-3.6,9,4.4);if(c.mot===m){d.setTextColor(0);d.setFont('helvetica','bold');d.text('X',bx+4.5,ty,{align:'center'});d.setFont('helvetica','normal');d.setTextColor(...AZ)}});
+ d.text('ESPECIFIQUE:',X+2,y+26);d.line(X+22,y+26.7,R-4,y+26.7);d.line(X+2,y+32,R-4,y+32);
+ d.setTextColor(0);const es=d.splitTextToSize(String(c.esp||''),R-X-30);if(es[0])d.text(es[0],X+24,y+25.9);if(es[1])d.text(es.slice(1).join(' '),X+3,y+31.2);
+ y+=44;
+ L('Nombre del empleado que retiró el equipo comodato:',r.operador,X,y,R);
+ L('En la unidad con No. de placas',(unis(r.cedis).find(x=>x.n===r.unidad)||{}).pl||'',X,y+9,118);L('Que corresponda a la ruta',c.ruta||r.unidad,121,y+9,R);
+ d.setTextColor(...AZ);d.setFontSize(10.5);d.text(d.splitTextToSize('Por lo anterior con esta fecha, el comodatario queda excluido de toda responsabilidad sobre el equipo que fuera comodatado.',R-X),X,y+22);
+ const cy=y+34;d.setDrawColor(...AZ);d.setLineWidth(.35);[[X+4,'COMODATARIO'],[R-64,'RECIBIO']].forEach(([x,t])=>{d.roundedRect(x,cy,60,28,4,4);d.setFontSize(8.5);d.text(t,x+30,cy+5,{align:'center'});d.line(x+6,cy+21,x+54,cy+21)});
+ d.setTextColor(110);d.setFontSize(7);d.text('OME '+(o.ome||'')+' · NUD '+(o.nud||'')+' · Unidad '+r.unidad+' · Generado '+new Date().toLocaleString('es-MX'),X,272);d.setTextColor(0);d.setDrawColor(0);
+ return d;
 }
 function sec(d,t,head,rows,min,y,cs){return tbl(d,{startY:y,head:[[{content:t,colSpan:head.length,styles:{fillColor:[15,15,15],fontSize:9}}],head],body:fillR(rows,min,head.length),columnStyles:cs})+3}
 function pdfLiq(r,L){
- const d=J(),os=L.omes||[];logo(d,M,5,12);
+ const d=J(),os=L.omes||[];logo(d,'pepsi',M,4,17);logo(d,'adc',W-M,6,8,true);
  d.setFont('helvetica','bold');d.setFontSize(12);d.text(razon(),W/2,12,{align:'center'});d.setFontSize(10);d.text((CED[r.cedis]||r.cedis).toUpperCase(),W/2,17,{align:'center'});d.text('INFORME DIARIO DE EQUIPO EN COMODATO',W/2,22,{align:'center'});
- d.setFontSize(12);d.setTextColor(200,0,0);d.text('Folio: '+L.folio,W-M,12,{align:'right'});d.setTextColor(0);
+ d.setFontSize(10);d.setTextColor(200,0,0);d.text('Folio: '+L.folio,W-M,18,{align:'right'});d.setTextColor(0);
  lab(d,'Fecha:',dmy(r.fecha),W-75,22,W-M);lab(d,'Nombre del instalador:',L.operador,M,29,150);lab(d,'No. Unidad:',r.unidad,165,29,W-M);
  const H=['Folio','No. Cte','Nombre del Cliente','Dirección','Descripción del Equipo','Modelo','No. Eco','Serie','Movimiento'];
  const cs={0:{cellWidth:22},1:{cellWidth:20},2:{cellWidth:40},3:{cellWidth:46},4:{cellWidth:28},5:{cellWidth:22},6:{cellWidth:22},7:{cellWidth:32}};
@@ -532,7 +606,7 @@ function dl(name,data){try{const b=data instanceof Blob?data:new Blob([data],{ty
  const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}catch(e){toast('No se pudo descargar: '+(e&&e.message||''))}}
 function run(fn,name){let d;try{d=fn()}catch(e){return err(e)}dl(name+'.pdf',d.output('blob'))}
 document.addEventListener('click',e=>{const f=e.target.dataset&&e.target.dataset.pv;if(!f)return;const r=S.rutas[e.target.dataset.r]||S.hist[e.target.dataset.r];if(!r)return;
- if(f.startsWith('LQ'))run(()=>pdfLiq(r,r.liq),f);else run(()=>pdfVale(r,r.vales[f]),f)});
+ if(f.startsWith('LQ'))run(()=>pdfLiq(r,r.liq),f);else if(f.startsWith('CA')){const o=Object.values(r.omes||{}).find(x=>x.ca&&x.ca.folio===f);if(o)run(()=>pdfCanc(r,o),f)}else run(()=>pdfVale(r,r.vales[f]),f)});
 
 /* reporte del día */
 const repRutas=()=>Object.values(S.rutas).filter(r=>r.cedis===S.ced).sort((a,b)=>String(a.unidad).localeCompare(String(b.unidad)));
@@ -600,7 +674,7 @@ $('hGo').onclick=async()=>{
  const a=$('hDe').value,b=$('hA').value,k=$('hCed').value;if(!a||!b)return;if(a>b)return toast('La fecha Desde debe ser anterior a Hasta');
  const btn=$('hGo');btn.disabled=true;
  try{const j=await api('rutas',{desde:a,hasta:b,cedis:k});S.hist={};const L=[];
-  Object.entries(j.rutas||{}).forEach(([id,r])=>{if(k&&r.cedis!==k)return;S.hist[id]=r;Object.values(r.vales||{}).forEach(v=>L.push({f:v.folio,t:v.tipo==='S'?'Vale de salida':'Vale de entrada',r,id,op:v.operador}));if(r.liq)L.push({f:r.liq.folio,t:'Liquidación',r,id,op:r.liq.operador})});
+  Object.entries(j.rutas||{}).forEach(([id,r])=>{if(k&&r.cedis!==k)return;S.hist[id]=r;Object.values(r.vales||{}).forEach(v=>L.push({f:v.folio,t:v.tipo==='S'?'Vale de salida':'Vale de entrada',r,id,op:v.operador}));if(r.liq)L.push({f:r.liq.folio,t:'Liquidación',r,id,op:r.liq.operador});Object.values(r.omes||{}).forEach(o=>{if(o.ca&&!o.del)L.push({f:o.ca.folio,t:'Cancelación de equipo',r,id,op:r.operador})})});
   L.sort((x,y)=>(y.r.fecha+y.f).localeCompare(x.r.fecha+x.f));
   $('hList').innerHTML=L.map(x=>`<tr><td><b>${esc(x.f)}</b></td><td>${esc(x.t)}</td><td>${dmy(x.r.fecha)}</td><td>${esc(CED[x.r.cedis]||x.r.cedis)}</td><td>${esc(x.r.unidad)}</td><td>${esc(x.op)}</td><td><button class="sm" data-pv="${esc(x.f)}" data-r="${esc(x.id)}">PDF</button></td></tr>`).join('')||'<tr><td colspan="7"><div class="empty">Sin folios en el periodo.</div></td></tr>';
  }catch(x){err(x)}finally{btn.disabled=false}
