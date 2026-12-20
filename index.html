@@ -134,7 +134,13 @@ fieldset{border:2px dashed var(--line);border-radius:12px;padding:10px;margin:10
 <div class="sh"><h2>Vale de salida</h2><p id="salInfo"></p></div>
 <div class="box"><h3>Equipos que salen a ruta</h3><div id="SCand"></div>
 <details style="margin-top:10px"><summary><b>Agregar equipo sin OME</b></summary><div class="g" style="margin-top:8px" id="SMan"></div><div class="row"><button class="sec sm" type="button" data-man="S">Agregar al vale</button></div><div id="SManList"></div></details>
-<div class="g" style="margin-top:12px"><label>Hora de salida<input id="SHora" type="time"></label><label>Observaciones<input id="SObs"></label></div>
+<details style="margin-top:10px"><summary><b>Pegar lista de equipos (Excel / SINCA)</b></summary>
+<p class="muted" style="margin:8px 0">Copia las filas en Excel (con o sin encabezados: Tipo, Modelo, Marca, No. Económico / Activo, Serie) y pégalas aquí. Si solo pegas una columna se toma como No. Económico.</p>
+<textarea id="SLista" rows="6" placeholder="Pega aquí las filas copiadas de Excel"></textarea>
+<label style="margin-top:8px">Cliente / destino para toda la lista (opcional)<input id="SDest" placeholder="Ej. CHATARRA – SINCA 1234"></label>
+<div class="row"><button class="sec sm" type="button" data-lista="S">Agregar lista al vale</button></div></details>
+<div class="g" style="margin-top:12px"><label>Hora de salida<input id="SHora" type="time"></label><label>Observaciones<input id="SObs"></label>
+<label>Nombre de quien recibe / chofer (si no es el instalador)<input id="SRec"></label><label>Placas (si no es unidad de la empresa)<input id="SPla"></label></div>
 <div class="row"><button type="button" data-gen="S">Generar vale de salida con folio</button></div></div>
 <h3>Vales de salida del día</h3><div id="SList" style="margin-top:8px"></div>
 </section>
@@ -168,7 +174,13 @@ fieldset{border:2px dashed var(--line);border-radius:12px;padding:10px;margin:10
 <div class="sh"><h2>Vale de entrada</h2><p id="entInfo"></p></div>
 <div class="box"><h3>Equipos que regresan al CEDIS</h3><p class="muted">Retiros y reemplazos realizados, y equipo no instalado por visita en falso.</p><div id="ECand"></div>
 <details style="margin-top:10px"><summary><b>Agregar equipo recibido en CEDIS</b></summary><div class="g" style="margin-top:8px" id="EMan"></div><div class="row"><button class="sec sm" type="button" data-man="E">Agregar al vale</button></div><div id="EManList"></div></details>
-<div class="g" style="margin-top:12px"><label>Hora de entrada<input id="EHora" type="time"></label><label>Observaciones<input id="EObs"></label></div>
+<details style="margin-top:10px"><summary><b>Pegar lista de equipos (Excel / SINCA)</b></summary>
+<p class="muted" style="margin:8px 0">Copia las filas en Excel (con o sin encabezados: Tipo, Modelo, Marca, No. Económico / Activo, Serie) y pégalas aquí. Si solo pegas una columna se toma como No. Económico.</p>
+<textarea id="ELista" rows="6" placeholder="Pega aquí las filas copiadas de Excel"></textarea>
+<label style="margin-top:8px">Cliente / destino para toda la lista (opcional)<input id="EDest" placeholder="Ej. CHATARRA – SINCA 1234"></label>
+<div class="row"><button class="sec sm" type="button" data-lista="E">Agregar lista al vale</button></div></details>
+<div class="g" style="margin-top:12px"><label>Hora de entrada<input id="EHora" type="time"></label><label>Observaciones<input id="EObs"></label>
+<label>Nombre de quien recibe / chofer (si no es el instalador)<input id="ERec"></label><label>Placas (si no es unidad de la empresa)<input id="EPla"></label></div>
 <div class="row"><button type="button" data-gen="E">Generar vale de entrada con folio</button></div></div>
 <h3>Vales de entrada del día</h3><div id="EList" style="margin-top:8px"></div>
 </section>
@@ -287,7 +299,7 @@ const cc=k=>(C().ced||{})[k]||{uni:'',ops:''};
 const unis=k=>cc(k).uni.split('\n').map(l=>l.split('|')).filter(p=>p[0].trim()).map(p=>({n:p[0].trim(),pl:(p[1]||'').trim()}));
 const ops=k=>cc(k).ops.split('\n').map(s=>s.trim()).filter(Boolean);
 const placas=u=>(unis(S.ced).find(x=>x.n===u)||{}).pl||'';
-function fillLists(){const us=unis(S.ced);if(S.cfgOk&&S.uni&&!us.some(u=>u.n===S.uni)){S.uni='';saveLS()}$('xUni').innerHTML=(us.length?'<option value="">Selecciona la unidad</option>':'<option value="">Sin unidades en Catálogos</option>')+us.map(u=>`<option value="${esc(u.n)}">${esc(u.n)}${u.pl?' · '+esc(u.pl):''}</option>`).join('')+(S.uni&&!us.some(u=>u.n===S.uni)?`<option value="${esc(S.uni)}">${esc(S.uni)}</option>`:'');$('xUni').value=S.uni;$('dlOps').innerHTML=ops(S.ced).map(o=>`<option value="${esc(o)}">`).join('')}
+function fillLists(){const us=unis(S.ced);if(S.cfgOk&&S.uni&&S.uni!=='EXTERNO'&&!us.some(u=>u.n===S.uni)){S.uni='';saveLS()}$('xUni').innerHTML=(us.length?'<option value="">Selecciona la unidad</option>':'<option value="">Sin unidades en Catálogos</option>')+us.map(u=>`<option value="${esc(u.n)}">${esc(u.n)}${u.pl?' · '+esc(u.pl):''}</option>`).join('')+(SES.rol&&SES.rol!=='op'?'<option value="EXTERNO">EXTERNO · chatarrero / proveedor</option>':'')+(S.uni&&S.uni!=='EXTERNO'&&!us.some(u=>u.n===S.uni)?`<option value="${esc(S.uni)}">${esc(S.uni)}</option>`:'');$('xUni').value=S.uni;$('dlOps').innerHTML=ops(S.ced).map(o=>`<option value="${esc(o)}">`).join('')}
 function fillCat(){const a=document.activeElement;if(a&&a.closest&&a.closest('#v-cat'))return;$('cRazon').value=razon();const k=$('cCed').value||S.ced;$('cUni').value=cc(k).uni;$('cOps').value=cc(k).ops}
 
 /* ruta del día */
@@ -415,6 +427,16 @@ function rCand(t,r){
  if(!$(t+'Hora').value)$(t+'Hora').value=hm();
 }
 document.querySelectorAll('[data-man]').forEach(b=>b.onclick=()=>{const t=b.dataset.man,m={};MF.forEach(([k,,d])=>{m[k]=k==='tipo'?leeTipo($(t+'m_tipo')):val(t+'m_'+k)});if(!m.tipo)return toast('Selecciona el tipo de equipo');if(!m.modelo&&!m.eco&&!m.serie&&m.tipo===$(t+'m_tipo').value&&m.tipo!=='Otro')return toast('Captura modelo, económico o serie');m.cant=Math.max(1,parseInt(m.cant,10)||1);MF.forEach(([k,,d])=>{if(k!=='tipo')$(t+'m_'+k).value=d});ponTipo($(t+'m_tipo'),'');m.mov=t==='S'?'Salida':'Recibido en CEDIS';S.man[t].push(m);refresh()});
+function leerLista(txt,dest,mov){
+ const filas=String(txt||'').split(/\r?\n/).map(l=>l.split('\t').map(c=>c.trim())).filter(f=>f.some(Boolean));if(!filas.length)return[];
+ const pat={cant:/^cant/i,tipo:/tipo|equipo|descrip/i,modelo:/modelo/i,marca:/marca/i,serie:/serie/i,eco:/econ|activo|^eco|no\.?\s*eco/i};
+ let mapa=null;const h=filas[0].map(c=>Object.keys(pat).find(k=>pat[k].test(c))||null);
+ if(h.filter(Boolean).length){mapa=h;filas.shift()}
+ else mapa=filas[0].length===1?['eco']:['tipo','modelo','marca','eco','serie'];
+ return filas.map(f=>{const m={cant:1,tipo:'',modelo:'',marca:'',eco:'',serie:'',ome:'',nud:'',cli:dest||'',mov};mapa.forEach((k,i)=>{if(k&&f[i]!==undefined&&f[i]!=='')m[k]=k==='cant'?Math.max(1,parseInt(f[i],10)||1):f[i]});return m}).filter(m=>m.eco||m.serie||m.modelo);
+}
+document.querySelectorAll('[data-lista]').forEach(b=>b.onclick=()=>{const t=b.dataset.lista,its=leerLista($(t+'Lista').value,val(t+'Dest'),t==='S'?'Salida':'Recibido en CEDIS');
+ if(!its.length)return toast('No encontré equipos en lo pegado');S.man[t].push(...its);$(t+'Lista').value='';toast(its.length+' equipos agregados al vale');refresh()});
 document.addEventListener('click',e=>{const rm=e.target.dataset&&e.target.dataset.rm;if(rm){S.man[rm[0]].splice(+rm.slice(1),1);refresh()}});
 document.querySelectorAll('[data-gen]').forEach(b=>b.onclick=async()=>{
  const t=b.dataset.gen,r=cur();
@@ -426,9 +448,9 @@ document.querySelectorAll('[data-gen]').forEach(b=>b.onclick=async()=>{
  b.disabled=true;
  try{
   const folio=await nextFolio(t==='S'?'VS':'VE',S.ced);
-  const v={tipo:t,folio,hora:$(t+'Hora').value,obs:val(t+'Obs'),items,operador:r&&r.operador||'',placas:placas(S.uni),ts:Date.now()};
+  const v={tipo:t,folio,hora:$(t+'Hora').value,obs:val(t+'Obs'),items,operador:val(t+'Rec')||r&&r.operador||'',placas:val(t+'Pla')||placas(S.uni),ts:Date.now()};
   const patch={vales:{[folio]:v}};if(os.length){patch.omes={};os.forEach(o=>patch.omes[o.id]={[t==='S'?'vs':'ve']:folio})}
-  await upd(patch);S.man[t]=[];$(t+'Obs').value='';$(t+'Hora').value='';toast('Vale '+folio+' generado');
+  await upd(patch);S.man[t]=[];[t+'Obs',t+'Hora',t+'Rec',t+'Pla'].forEach(i=>$(i).value='');toast('Vale '+folio+' generado');
  }catch(e){err(e)}finally{b.disabled=false}
 });
 function rVales(t,r){
@@ -530,20 +552,24 @@ function lab(d,l,v,x,y,w){d.setFont('helvetica','bold');d.setFontSize(9.5);d.tex
 function firmas(d,arr,y){if(y>186){d.addPage();y=40}const n=arr.length,g=8,w=(W-2*M-g*(n-1))/n;d.setFont('helvetica','bold');d.setFontSize(7.5);arr.forEach((t,i)=>{const x=M+i*(w+g);d.setLineWidth(.3);d.roundedRect(x,y-18,w,27,2,2);d.line(x+5,y,x+w-5,y);d.text(d.splitTextToSize(t,w-8),x+w/2,y+4,{align:'center'})})}
 function pie(d,f){const n=d.getNumberOfPages();for(let i=1;i<=n;i++){d.setPage(i);d.setFont('helvetica','normal');d.setFontSize(7);d.setTextColor(110);d.text('Generado '+new Date().toLocaleString('es-MX')+' · '+f+' · Hoja '+i+' de '+n,M,211);d.setTextColor(0)}}
 function pdfVale(r,v){
- const d=J(),E=v.tipo==='E';
- logo(d,'gepp',M,6,15);
- d.setTextColor(...AZ);d.setFont('helvetica','bolditalic');d.setFontSize(10.5);d.text(razon(),W/2,12,{align:'center'});
- d.setFont('helvetica','bold');d.setFontSize(18);d.text(E?'VALE DE ENTRADA':'VALE DE SALIDA',W/2,21,{align:'center'});
- d.setTextColor(...ROJO);d.setFont('helvetica','normal');d.setFontSize(15);d.text('Nº   '+v.folio,W-M-6,14,{align:'right'});d.setTextColor(0);
- labA(d,'Fecha:',dmy(r.fecha),W-82,24,W-M);
- labA(d,'Nombre del instalador:',v.operador,M,31,W-M);
- labA(d,'No. Unidad:',r.unidad,M,38,62);labA(d,'Placas:',v.placas,74,38,132);labA(d,E?'Hora de Entrada':'Hora de Salida',v.hora,150,38,222,true);
- const rows=v.items.map(i=>[i.cant||1,i.tipo,i.modelo,i.marca,i.eco,i.serie,i.ome,i.nud,i.cli+(E&&i.mov?' — '+i.mov:'')]);
- d.autoTable(Object.assign({},BT,{startY:42,head:[['Cantidad','Tipo de Equipo','Modelo','Marca','No. Económico','No. Serie','No de OME','Nud','Cliente']],body:fillR(rows,18,9),columnStyles:{0:{cellWidth:15,halign:'center'},1:{cellWidth:30},2:{cellWidth:28},3:{cellWidth:26},4:{cellWidth:25},5:{cellWidth:27},6:{cellWidth:22},7:{cellWidth:18}}}));
- let y=d.lastAutoTable.finalY+3;
- const ob=v.obs?d.splitTextToSize(String(v.obs),W-2*M-4).map(t=>[t]):[];
- d.autoTable(Object.assign({},BT,{startY:y,head:[[{content:'Observaciones',styles:{fontStyle:'bold',lineWidth:0}}]],body:fillR(ob,4,1),styles:Object.assign({},BT.styles,{lineWidth:{bottom:.25,top:0,left:0,right:0}})}));
- cajasA(d,['NOMBRE Y FIRMA DEL ALMACENISTA','NOMBRE Y FIRMA DEL INSTALADOR','NOMBRE Y FIRMA DEL JEFE DE MOVIMIENTOS','NOMBRE Y FIRMA DE VIGILANCIA VO.BO'],d.lastAutoTable.finalY+4,W);
+ const d=J(),E=v.tipo==='E',POR=18,its=v.items||[],n=Math.max(1,Math.ceil(its.length/POR)),tot=its.reduce((a,i)=>a+(Number(i.cant)||1),0);
+ for(let k=0;k<n;k++){
+  if(k)d.addPage();
+  logo(d,'gepp',M,6,15);
+  d.setTextColor(...AZ);d.setFont('helvetica','bolditalic');d.setFontSize(10.5);d.text(razon(),W/2,12,{align:'center'});
+  d.setFont('helvetica','bold');d.setFontSize(18);d.text(E?'VALE DE ENTRADA':'VALE DE SALIDA',W/2,21,{align:'center'});
+  d.setTextColor(...ROJO);d.setFont('helvetica','normal');d.setFontSize(15);d.text('Nº   '+v.folio,W-M-6,14,{align:'right'});d.setTextColor(0);
+  labA(d,'Fecha:',dmy(r.fecha),W-82,24,W-M);
+  labA(d,'Nombre del instalador:',v.operador,M,31,W-M);
+  labA(d,'No. Unidad:',r.unidad,M,38,62);labA(d,'Placas:',v.placas,74,38,132);labA(d,E?'Hora de Entrada':'Hora de Salida',v.hora,150,38,222,true);
+  if(n>1){d.setTextColor(...AZ);d.setFont('helvetica','bold');d.setFontSize(9);d.text('Hoja '+(k+1)+' de '+n,W-M,38,{align:'right'});d.setTextColor(0)}
+  const rows=its.slice(k*POR,(k+1)*POR).map(i=>[i.cant||1,i.tipo,i.modelo,i.marca,i.eco,i.serie,i.ome,i.nud,i.cli+(E&&i.mov&&i.mov!=='Recibido en CEDIS'?' — '+i.mov:'')]);
+  d.autoTable(Object.assign({},BT,{startY:42,head:[['Cantidad','Tipo de Equipo','Modelo','Marca','No. Económico','No. Serie','No de OME','Nud','Cliente']],body:fillR(rows,POR,9),columnStyles:{0:{cellWidth:15,halign:'center'},1:{cellWidth:30},2:{cellWidth:28},3:{cellWidth:26},4:{cellWidth:25},5:{cellWidth:27},6:{cellWidth:22},7:{cellWidth:18}}}));
+  const txt=(n>1?'Total del vale: '+tot+' equipo(s) en '+n+' hojas. ':'')+(v.obs||'');
+  const ob=txt?d.splitTextToSize(txt,W-2*M-4).map(t=>[t]):[];
+  d.autoTable(Object.assign({},BT,{startY:d.lastAutoTable.finalY+3,head:[[{content:'Observaciones',styles:{fontStyle:'bold',lineWidth:0}}]],body:fillR(ob.slice(0,4),4,1),styles:Object.assign({},BT.styles,{lineWidth:{bottom:.25,top:0,left:0,right:0}})}));
+  cajasA(d,['NOMBRE Y FIRMA DEL ALMACENISTA','NOMBRE Y FIRMA DEL INSTALADOR','NOMBRE Y FIRMA DEL JEFE DE MOVIMIENTOS','NOMBRE Y FIRMA DE VIGILANCIA VO.BO'],d.lastAutoTable.finalY+4,W);
+ }
  pie(d,v.folio);return d;
 }
 const MOTIVOS_CA=['VENTA BAJA','LOCAL CERRADO','OTROS','MAL USO DEL EQUIPO','CANCELACION SOLICITADA POR EL CLIENTE'];
