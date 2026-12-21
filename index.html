@@ -177,7 +177,7 @@ fieldset{border:2px dashed var(--line);border-radius:12px;padding:10px;margin:10
 <div class="nw" id="liqNew" role="alert" hidden></div>
 <div class="kpi" id="liqKpi"></div>
 <div id="liqList"></div>
-<div class="box"><h3>Cierre de liquidación</h3><p class="muted" id="liqState"></p><div class="row"><button id="liqClose" type="button">Cerrar liquidación y asignar folio</button><button id="liqPdf" class="sec" type="button" hidden>Descargar PDF para firmar</button><button id="liqWa" class="sec" type="button">Enviar resumen por WhatsApp</button></div></div>
+<div class="box"><h3>Cierre de liquidación</h3><p class="muted" id="liqState"></p><div class="row"><button id="liqClose" type="button">Cerrar liquidación y asignar folio</button><button id="liqPdf" class="sec" type="button" hidden>Descargar PDF para firmar</button><button id="liqWa" class="sec" type="button" hidden>Enviar resumen por WhatsApp</button></div></div>
 </section>
 
 <section id="v-entrada" style="--c:var(--grn)">
@@ -527,7 +527,7 @@ $('liqList').onclick=async e=>{
  try{await upd({omes:{[id]:p}});delete S.draft[id];S.closeArm=false;toast('Guardado');document.activeElement&&document.activeElement.blur();rLiq(cur())}catch(x){err(x)}finally{e.target.disabled=false}
 };
 function rLiqClose(r){
- const L=r&&r.liq;$('liqPdf').hidden=!L;
+ const L=r&&r.liq;$('liqPdf').hidden=!L;$('liqWa').hidden=!L;
  $('liqClose').textContent=S.closeArm?'Hay OMEs pendientes. Toca otra vez para cerrar así':L?'Actualizar liquidación (mismo folio)':'Cerrar liquidación y asignar folio';
  $('liqState').textContent=L?`Folio ${L.folio} · cerrada a las ${L.hora}. Descarga el PDF, imprímelo y recaba las firmas.`:'Al terminar la ruta, cierra la liquidación para asignarle folio e imprimirla.';
 }
@@ -540,7 +540,7 @@ $('liqClose').onclick=async()=>{
   await upd({liq:{folio,hora:hm(),operador:r.operador||'',omes:os,ts:Date.now()}});toast('Liquidación '+folio+' lista')}catch(e){err(e)}finally{b.disabled=false}
 };
 $('liqPdf').onclick=()=>{const r=cur();if(r&&r.liq)run(()=>pdfLiq(r,r.liq),r.liq.folio)};
-$('liqWa').onclick=()=>{const r=cur(),os=omesOf(r);if(!os.length)return toast('No hay OMEs en esta ruta');const m=movs(r);
+$('liqWa').onclick=()=>{const r=cur(),os=omesOf(r);if(!os.length)return toast('No hay OMEs en esta ruta');if(!r.liq)return toast('Primero cierra la liquidación');const m=movs(r);
  const ic=o=>o.estado==='Realizado'?'✅':o.estado==='No realizado'?'❌':'⏳';
  compartir(['📋 Resumen de ruta · '+(CED[r.cedis]||r.cedis)+' · Unidad '+r.unidad+' · '+dmy(r.fecha),r.operador?'Instalador: '+r.operador:'',
   'Programadas '+m.pt+' · Realizadas '+m.rt+' · Visitas en falso '+m.vf+(m.pe?' · Sin liquidar '+m.pe:'')+' · '+pct(m.rt,m.pt),'',
