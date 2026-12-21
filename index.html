@@ -97,8 +97,8 @@ fieldset{border:2px dashed var(--line);border-radius:12px;padding:10px;margin:10
 </style>
 <nav class="metro" aria-label="Etapas">
 <button class="st" data-v="carga" style="--c:var(--red)"><i></i>Carga de OMEs</button>
-<button class="st" data-v="salida" style="--c:var(--blue)"><i></i>Vale de salida</button>
 <button class="st" data-v="canc" style="--c:#9c27b0"><i></i>Vale de cancelación</button>
+<button class="st" data-v="salida" style="--c:var(--blue)"><i></i>Vale de salida</button>
 <button class="st" data-v="liq" style="--c:var(--amb)"><i></i>Liquidación</button>
 <button class="st" data-v="entrada" style="--c:var(--grn)"><i></i>Vale de entrada</button>
 <button class="st" data-v="rep" style="--c:#0d7680"><i></i>Reporte del día</button>
@@ -203,10 +203,10 @@ fieldset{border:2px dashed var(--line);border-radius:12px;padding:10px;margin:10
 
 <section id="v-prod" style="--c:var(--ink)">
 <div class="sh"><h2>Productividad semanal</h2><p id="prodRange"></p></div>
-<div class="box"><div class="g"><label>Semana (cualquier día)<input id="pSem" type="date"></label><label>CEDIS<select id="pCed"></select></label></div>
+<div class="box"><div class="g"><label>Semana (cualquier día)<input id="pSem" type="date"></label><label>CEDIS<select id="pCed"></select></label><label>Día<select id="pDia"><option value="">Toda la semana</option></select></label></div>
 <p class="muted" style="margin:10px 0 0"><b>PROG</b> = lo programado (OMEs cargadas) · <b>REAL</b> = lo realizado · <b>VF</b> = visita en falso (se fue y no se pudo realizar: cliente cerrado, no aceptó, etc.). COL instalación · REMP reemplazo · RET retiro · LEG fuga legal / recuperación · TALL taller (lavado) · OTROS apoyos, traslados y preventivos. Las OMEs que el operador aún no liquida no cuentan ni como REAL ni como VF.</p>
 <div class="row"><button id="pGo" type="button">Consultar</button><button id="pCopy" class="sec" type="button">Copiar filas para Movs</button><button id="pXls" class="sec" type="button">Descargar Excel (formato Movs)</button></div></div>
-<div class="kpi" id="pKpi"></div>
+<p class="muted" id="pAlc" style="margin:0 0 6px"></p><div class="kpi" id="pKpi"></div>
 <h3>Resumen por CEDIS</h3><div class="scroll" style="margin:8px 0 20px"><table><thead><tr><th>CEDIS</th><th>PROG</th><th>REAL</th><th>VF</th><th>Sin liquidar</th><th>%</th></tr></thead><tbody id="pRes"></tbody></table></div>
 <h3>Detalle por unidad y día</h3><p class="muted" style="margin:4px 0 0">La incidencia se propone sola con el motivo de las visitas en falso (100 % = Sin incidencias). Cámbiala si no corresponde; se guarda en la hoja REP PRODUCTIVIDAD.</p><div class="scroll" style="margin-top:8px"><table class="stack"><thead><tr><th>Fecha</th><th>CEDIS</th><th>Unidad</th><th>Instalador</th><th class="pg">COL prog</th><th class="pg">REMP prog</th><th class="pg">RET prog</th><th class="pg">LEG prog</th><th class="pg">TALL prog</th><th class="pg">OTROS prog</th><th class="pg">PROG</th><th>COL real</th><th>REMP real</th><th>RET real</th><th>LEG real</th><th>TALL real</th><th>OTROS real</th><th>VF</th><th>REAL</th><th>%</th><th>Incidencia</th></tr></thead><tbody id="pDet"></tbody></table></div>
 </section>
@@ -494,7 +494,7 @@ ${!o.llegada&&(o.estado||'Pendiente')==='Pendiente'?'<button type="button" data-
 <div class="okf">${okFields(o)}</div>
 <div class="nof"><label>Motivo (visita en falso)<select data-f="motivo"><option value="">Selecciona el motivo</option>${(o.motivo&&!MOT.includes(o.motivo)?[o.motivo]:[]).concat(MOT).map(m=>`<option${o.motivo===m?' selected':''}>${esc(m)}</option>`).join('')}</select></label><label style="margin-top:8px">¿Por qué no se realizó? (obligatorio, va en la hoja de liquidación)<input data-f="ncom" value="${esc(o.estado==='No realizado'?o.com:'')}" placeholder="Ej. Cortina cerrada, vecino dice que abre a las 4 pm"></label></div>
 <div class="ev"><label>Fotos de evidencia (obligatorias)<input type="file" accept="image/*" capture="environment" multiple data-f="foto"></label><div class="ph">${imgs(o.fotos)}</div></div>
-<button type="button" data-a="save">Guardar</button>${o.estado==='Realizado'&&(o.fotos||[]).length?'<button type="button" data-a="wa" class="wa">Enviar reporte por WhatsApp</button>':''}</article>`}).join(''):`<div class="empty">${S.uni?'No hay OMEs asignadas a esta unidad en la fecha.':'Indica tu unidad arriba.'}</div>`;
+<button type="button" data-a="save">Guardar</button>${(o.estado==='Realizado'||o.estado==='No realizado')&&(o.fotos||[]).length?'<button type="button" data-a="wa" class="wa">'+(o.estado==='No realizado'?'Enviar evidencia de visita en falso por WhatsApp':'Enviar reporte por WhatsApp')+'</button>':''}</article>`}).join(''):`<div class="empty">${S.uni?'No hay OMEs asignadas a esta unidad en la fecha.':'Indica tu unidad arriba.'}</div>`;
  for(const[id,d]of Object.entries(S.draft)){const c=$('liqList').querySelector('.card[data-id="'+CSS.escape(id)+'"]');if(!c)continue;if(d.est)c.dataset.est=d.est;
   for(const[f,v]of Object.entries(d)){if(f==='est')continue;const i=c.querySelector('[data-f="'+f+'"]');if(i)i.value=v}}
 }
@@ -511,7 +511,7 @@ $('liqList').onclick=async e=>{
  const a=e.target.dataset.a;if(!a)return;const card=e.target.closest('.card'),id=card.dataset.id;
  if(a==='vis'){e.target.disabled=true;try{await upd({omes:{[id]:{visto:hm()}}});toast('Enterado')}catch(x){err(x);e.target.disabled=false}return}
  if(a==='arr'){e.target.disabled=true;const gp=await geo();try{await upd({omes:{[id]:Object.assign({llegada:Date.now()},gp?{gpsL:gp}:{})}});toast('Llegada registrada')}catch(x){err(x);e.target.disabled=false}return}
- if(a==='wa'){const r=cur(),o=Object.assign({id},(r.omes||{})[id]);if(o.estado!=='Realizado'||!(o.fotos||[]).length)return toast('El reporte se envía solo cuando el movimiento está realizado y con foto');return compartir(waTxt(r,o),o.fotos)}
+ if(a==='wa'){const r=cur(),o=Object.assign({id},(r.omes||{})[id]);if(!['Realizado','No realizado'].includes(o.estado)||!(o.fotos||[]).length)return toast('Primero guarda el movimiento con su foto de evidencia');return compartir(waTxt(r,o),o.fotos)}
  if(a==='ok'||a==='no'){card.dataset.est=a;(S.draft[id]||(S.draft[id]={})).est=a;return}
  const est=card.dataset.est;if(!est)return toast('Marca Realizado o No realizado');
  const g=f=>{const i=card.querySelector(`[data-f="${f}"]`);return i?i.value.trim():undefined};
@@ -547,7 +547,7 @@ $('liqWa').onclick=()=>{const r=cur(),os=omesOf(r);if(!os.length)return toast('N
   ...os.map(o=>ic(o)+' OME '+(o.ome||'')+' · '+o.tipo+' · '+(o.cli||'')+(o.estado==='No realizado'?' → '+(o.motivo||'')+(o.com?': '+o.com:''):'')),
   r.liq?'\nLiquidación '+r.liq.folio:''].filter(x=>x!=='').join('\n'),[])};
 /* WhatsApp: abre el menú de compartir del celular (eliges el grupo de movimientos); con fotos si el celular lo permite */
-function waTxt(r,o){return[(o.estado==='Realizado'?'✅':'❌')+' OME '+(o.ome||'')+' · '+o.tipo+' · '+String(o.estado||'').toUpperCase(),
+function waTxt(r,o){return[(o.estado==='Realizado'?'✅':'❌')+' OME '+(o.ome||'')+' · '+o.tipo+' · '+(o.estado==='No realizado'?'VISITA EN FALSO (NO REALIZADO)':String(o.estado||'').toUpperCase()),
  'Cliente: '+(o.cli||'')+(o.nud?' (NUD '+o.nud+')':''),o.dir?'Dirección: '+o.dir:'','CEDIS '+(CED[r.cedis]||r.cedis)+' · Unidad '+r.unidad+(r.operador?' · '+r.operador:''),
  o.ent&&ENT.includes(o.tipo)&&o.estado==='Realizado'?'Entregó: '+eqTxt(o.ent):'',o.rec&&RECOGE.includes(o.tipo)&&o.estado==='Realizado'?'Recogió: '+eqTxt(o.rec):'',
  o.estado==='No realizado'?'Motivo: '+(o.motivo||'')+(o.com?' — '+o.com:''):(o.com?'Comentario: '+o.com:''),
@@ -748,16 +748,18 @@ $('pGo').onclick=async()=>{
  const sw=semISO(a);$('prodRange').textContent=`Semana ${sw.n} · del ${dmy(a)} al ${dmy(b)}`;const btn=$('pGo');btn.disabled=true;
  try{const j=await api('rutas',{desde:a,hasta:b,cedis:k});
   const rs=Object.values(j.rutas||{}).filter(r=>(!k||r.cedis===k)&&omesOf(r).length).sort((x,y)=>(x.fecha+x.cedis+x.unidad).localeCompare(y.fecha+y.cedis+y.unidad));
-  S.prod={a,b,k,rs:rs.map(r=>({id:rutaId(r),r,m:movs(r)}))};rProd()}catch(x){err(x)}finally{btn.disabled=false}
+  S.prod={a,b,k,rs:rs.map(r=>({id:rutaId(r),r,m:movs(r)}))};const dv=$('pDia').value,D=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];$('pDia').innerHTML='<option value="">Toda la semana</option>'+D.map((x,i)=>{const d=pd(a);d.setDate(d.getDate()+i);return `<option value="${ymd(d)}">${x} ${dmy(ymd(d))}</option>`}).join('');$('pDia').value=[...$('pDia').options].some(o=>o.value===dv)?dv:'';rProd()}catch(x){err(x)}finally{btn.disabled=false}
 };
 function rProd(){
- const P=S.prod;if(!P)return;const T={pt:0,rt:0,vf:0,pe:0},byC={};
+ const P0=S.prod;if(!P0)return;const dia=$('pDia').value,P=Object.assign({},P0,{rs:P0.rs.filter(x=>!dia||x.r.fecha===dia)});
+ $('pAlc').textContent='Totales de '+(dia?dmy(dia):'toda la semana ('+dmy(P0.a)+' al '+dmy(P0.b)+')')+', '+(P0.k?CED[P0.k]:'todos los CEDIS')+', todas las unidades:';const T={pt:0,rt:0,vf:0,pe:0},byC={};
  P.rs.forEach(({r,m})=>{const c=byC[r.cedis]||(byC[r.cedis]={pt:0,rt:0,vf:0,pe:0});for(const k in T){T[k]+=m[k];c[k]+=m[k]}});
  $('pKpi').innerHTML=`<div><b>${T.pt}</b>Programado</div><div><b>${T.rt}</b>Realizado</div><div><b>${T.vf}</b>Visitas en falso (VF)</div>${T.pe?`<div><b>${T.pe}</b>Sin liquidar</div>`:''}<div><b>${pct(T.rt,T.pt)}</b>Cumplimiento</div>`;
  $('pRes').innerHTML=Object.entries(byC).map(([k,c])=>`<tr><td><b>${esc(CED[k]||k)}</b></td><td>${c.pt}</td><td>${c.rt}</td><td>${c.vf}</td><td>${c.pe||''}</td><td>${pct(c.rt,c.pt)}</td></tr>`).join('')||'<tr><td colspan="6"><div class="empty">Sin datos en la semana.</div></td></tr>';
  const ed=SES.rol&&SES.rol!=='op';
  $('pDet').innerHTML=P.rs.map(({id,r,m})=>`<tr><td>${dmy(r.fecha)}</td><td>${esc(CED[r.cedis]||r.cedis)}</td><td><b>${esc(r.unidad)}</b></td><td>${esc(r.operador)}</td>${CATS.map(c=>`<td class="pg">${m.P[c]||''}</td>`).join('')}<td class="pg"><b>${m.pt}</b></td>${CATS.map(c=>`<td>${m.R[c]||''}</td>`).join('')}<td>${m.vf?'<b style="color:var(--red)">'+m.vf+'</b>':''}</td><td><b>${m.rt}</b></td><td>${pct(m.rt,m.pt)}</td><td>${ed?`<select class="inc" data-inc="${esc(id)}"><option value="">Automática${m.auto?': '+esc(m.auto):' (sin dato)'}</option>${INC.map(x=>`<option${r.inc===x?' selected':''}>${esc(x)}</option>`).join('')}</select>`:esc(m.inc)}${m.pe?`<div class="muted">${m.pe} OME(s) sin liquidar</div>`:''}</td></tr>`).join('')||'<tr><td colspan="21"><div class="empty">Sin OMEs en la semana.</div></td></tr>';
 }
+$('pDia').onchange=rProd;
 $('pDet').addEventListener('change',async e=>{const s=e.target;if(!s.dataset||!s.dataset.inc)return;const x=S.prod&&S.prod.rs.find(z=>z.id===s.dataset.inc);if(!x)return;s.disabled=true;
  try{const j=await enq(()=>api('upsert',{id:x.id,unidad:x.r.unidad,patch:{inc:s.value}}));x.r=j.ruta;x.m=movs(x.r);if(S.rutas[x.id])S.rutas[x.id]=j.ruta;toast('Incidencia guardada');rProd()}catch(z){err(z)}finally{s.disabled=false}});
 /* hoja con las mismas columnas de Movs (B = UNIDAD … DS = % semana), para copiar y pegar en el archivo nacional */
