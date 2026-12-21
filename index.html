@@ -168,6 +168,9 @@ fieldset{border:2px dashed var(--line);border-radius:12px;padding:10px;margin:10
 .card [data-a=vis]{width:100%;margin-top:10px;background:var(--red);color:#fff}
 .card [data-a=arr]{width:100%;margin-top:10px;background:var(--blue);color:#fff}
 .card [data-a=wa]{width:100%;margin-top:8px;background:#128c4a;color:#fff}
+#srBox button{width:100%;margin-top:10px}#srBox[hidden]{display:none}
+.sr-ruta{color:var(--blue)}.sr-ced{color:var(--grn)}.sr-pen{color:var(--red)}.sr-nos{color:var(--mut)}
+#uBody input,#uBody select{min-width:0;width:100%}#uBody td{vertical-align:middle}
 .ev{display:grid;gap:8px;margin-top:10px}.ph{display:flex;flex-wrap:wrap;gap:6px}.ph img,.rp img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:2px solid var(--line)}
 .tm{font-size:13px;color:var(--mut);margin-top:6px}
 .rp{background:var(--card);border-radius:14px;padding:14px;margin-bottom:14px}.rp h3{margin-bottom:4px}.rp p{margin:0 0 8px}
@@ -175,6 +178,7 @@ fieldset{border:2px dashed var(--line);border-radius:12px;padding:10px;margin:10
 <section id="v-liq" style="--c:var(--amb)">
 <div class="sh"><h2>Liquidación del operador</h2><p id="liqInfo"></p></div>
 <div class="nw" id="liqNew" role="alert" hidden></div>
+<div class="box" id="srBox" hidden></div>
 <div class="kpi" id="liqKpi"></div>
 <div id="liqList"></div>
 <div class="box"><h3>Cierre de liquidación</h3><p class="muted" id="liqState"></p><div class="row"><button id="liqClose" type="button">Cerrar liquidación y asignar folio</button><button id="liqPdf" class="sec" type="button" hidden>Descargar PDF para firmar</button><button id="liqWa" class="sec" type="button" hidden>Enviar resumen por WhatsApp</button></div></div>
@@ -197,6 +201,8 @@ fieldset{border:2px dashed var(--line);border-radius:12px;padding:10px;margin:10
 
 <section id="v-rep" style="--c:#0d7680">
 <div class="sh"><h2>Reporte del día</h2><p id="repInfo"></p></div>
+<div class="box"><h3>Salidas y regresos de unidades</h3><p class="muted" id="uInfo" style="margin:0 0 8px"></p><div class="scroll" id="uBody"></div>
+<div class="row"><button id="uWa" type="button" hidden>Enviar estatus a Juan Carlos por WhatsApp</button><button id="uXls" class="sec" type="button">Descargar registro (Excel)</button></div></div>
 <div class="box"><p class="muted" style="margin:0">Todas las unidades del CEDIS y la fecha elegidos arriba: solicitudes realizadas y no realizadas, horarios, tiempos entre solicitudes, ubicación y evidencia.</p><div class="row"><button id="repPdf" type="button">Descargar PDF con fotos</button><button id="repXls" class="sec" type="button">Descargar Excel</button></div></div>
 <div id="repBody"></div>
 </section>
@@ -300,7 +306,10 @@ async function mock(accion,d){
  if(accion==='setCfg'){if(u.rol!=='admin')return{ok:false,error:'Solo el administrador edita catálogos'};MKs('cfg',d.cfg);return{ok:true,cfg:d.cfg}}
  if(accion==='rutas'){const ced=u.rol==='admin'?d.cedis:u.cedis,out={};for(const[id,r]of Object.entries(R)){if(ced&&r.cedis!==ced)continue;if(d.id?id===d.id:(r.fecha>=d.desde&&r.fecha<=(d.hasta||d.desde)))out[id]=r}return{ok:true,rutas:out}}
  if(accion==='upsert'){const m=d.id.split('_');if(!ok(m[1]))return{ok:false,error:'Sin permiso para este CEDIS'};
-  if(u.rol==='op'){if(!R[d.id])return{ok:false,error:'Esta unidad aún no tiene OMEs cargadas para la fecha'};if(Object.keys(d.patch).some(k=>k!=='omes'&&k!=='liq'))return{ok:false,error:'El operador solo puede liquidar'}}
+  const ks=Object.keys(d.patch);
+  if(u.rol==='op'){if(!R[d.id]&&!(ks.length===1&&ks[0]==='sr'))return{ok:false,error:'Esta unidad aún no tiene OMEs cargadas para la fecha'};if(ks.some(k=>k!=='omes'&&k!=='liq'&&k!=='sr'))return{ok:false,error:'El operador solo puede liquidar'};
+   const s0=R[d.id]&&R[d.id].sr||{};if(d.patch.sr){if('sal'in d.patch.sr&&s0.sal)return{ok:false,error:'La salida ya estaba registrada'};if('reg'in d.patch.sr&&s0.reg)return{ok:false,error:'El regreso ya estaba registrado'};if('reg'in d.patch.sr&&!s0.sal)return{ok:false,error:'Registra primero la salida del CEDIS'}}}
+  if(d.patch.sr)['sal','reg'].forEach(k=>{if(k in d.patch.sr)d.patch.sr[k+'P']={op:'Operador',cap:'Capturista',admin:'Administrador'}[u.rol]});
   R[d.id]=mezclar(R[d.id]||{fecha:m[0],cedis:m[1],unidad:d.unidad,omes:{},vales:{}},JSON.parse(JSON.stringify(d.patch)));MKs('rutas',R);return{ok:true,ruta:R[d.id]}}
  if(accion==='folio'){if(!ok(d.cedis))return{ok:false,error:'Sin permiso para este CEDIS'};const k=d.prefijo+'-'+d.cedis,F=MK('folios')||{};F[k]=(F[k]||0)+1;MKs('folios',F);return{ok:true,folio:k+'-'+String(F[k]).padStart(5,'0')}}
  if(accion==='foto'){const id='m-'+uid();try{localStorage.setItem('liqmock-f-'+id,d.data)}catch(e){return{ok:false,error:'Sin espacio en el navegador para más fotos de prueba'}}return{ok:true,id}}
@@ -338,7 +347,7 @@ $('xCed').value=S.ced;$('cCed').value=S.ced;$('xUni').value=S.uni;$('xFecha').va
 {const d=new Date();$('hA').value=ymd(d);d.setDate(d.getDate()-30);$('hDe').value=ymd(d)}
 $('xCed').onchange=e=>{S.ced=e.target.value;saveLS();fillLists();S.rutas={};refresh();cargar()};
 $('xUni').onchange=e=>{S.uni=e.target.value.trim();saveLS();S.closeArm=false;if(SES.rol==='op'){S.rutas={};cargar()}refresh()};
-$('xFecha').onchange=e=>{if(!e.target.value)return;S.fecha=e.target.value;S.rutas={};refresh();cargar()};
+$('xFecha').onchange=e=>{if(!e.target.value)return;S.fecha=e.target.value;S.rutas={};S.uniR=null;refresh();cargar()};
 const ROL={admin:'Administrador',cap:'Capturista',op:'Operador'};
 function applyRole(){
  const r=SES.rol;$('xRol').textContent=ROL[r]+(r==='admin'?'':' · '+CED[S.ced]);
@@ -348,7 +357,7 @@ function applyRole(){
  go(r==='op'?'liq':r==='cap'&&S.view==='cat'?'carga':S.view);
 }
 function go(v){S.view=v;document.querySelectorAll('.st').forEach(b=>{if(b.dataset.v===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
- document.querySelectorAll('main section').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));refresh(true);programar()}
+ document.querySelectorAll('main section').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));refresh(true);programar();if(v==='rep')cargarUni()}
 document.querySelectorAll('.st').forEach(b=>b.onclick=()=>go(b.dataset.v));
 
 const fmtT=t=>{try{return new Date(t).toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:TZ[S.ced]||'America/Cancun'})}catch(e){const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())}};
@@ -361,7 +370,7 @@ const imgs=fs=>(fs||[]).map(f=>{const i='<img src="'+esc(fotoSrc(f))+'" data-fid
 async function fotoData(f){if(FOTO.has(f))return FOTO.get(f);const d=(await api('verFoto',{id:f})).data;if(!d)throw new Error('Foto no disponible');FOTO.set(f,d);return d}
 document.addEventListener('error',e=>{const i=e.target;if(i.tagName!=='IMG'||!i.dataset.fid||i.dataset.tried)return;i.dataset.tried=1;fotoData(i.dataset.fid).then(u=>i.src=u).catch(()=>{})},true);
 const aDataURL=b=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsDataURL(b)});
-function tiempos(r){const s=Object.values(r.vales||{}).filter(v=>v.tipo==='S').sort((a,b)=>a.ts-b.ts)[0];let prev=s?s.ts:null;const T={};
+function tiempos(r){const s=Object.values(r.vales||{}).filter(v=>v.tipo==='S').sort((a,b)=>a.ts-b.ts)[0];let prev=r.sr&&r.sr.sal||(s?s.ts:null);const T={};
  omesOf(r).filter(o=>o.fin).sort((a,b)=>a.fin-b.fin).forEach((o,i)=>{T[o.id]={n:i+1,traslado:prev&&o.llegada&&o.llegada>=prev?(o.llegada-prev)/60000:null,sitio:o.llegada?(o.fin-o.llegada)/60000:null,entre:prev?(o.fin-prev)/60000:null};prev=o.fin});return T}
 const geo=()=>new Promise(r=>{if(!navigator.geolocation)return r(null);setTimeout(()=>r(null),9000);try{navigator.geolocation.getCurrentPosition(p=>r({lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6),acc:Math.round(p.coords.accuracy)}),()=>r(null),{enableHighAccuracy:true,timeout:8000,maximumAge:30000})}catch(e){r(null)}});
 function shrink(f,lab){return new Promise((res,rej)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{const k=Math.min(1,1280/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);const x=c.getContext('2d');x.drawImage(i,0,0,c.width,c.height);const fs=Math.max(16,Math.round(c.width/40));x.fillStyle='rgba(0,0,0,.6)';x.fillRect(0,c.height-fs*1.8,c.width,fs*1.8);x.fillStyle='#fff';x.font='bold '+fs+'px sans-serif';x.fillText(lab,fs*.5,c.height-fs*.6);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(new Error('Imagen no válida')),'image/jpeg',.72)};i.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('Imagen no válida'))};i.src=u})}
@@ -377,7 +386,7 @@ function refresh(force){
  if(S.view==='salida'){rCand('S',r);rVales('S',r)}
  if(S.view==='entrada'){rCand('E',r);rVales('E',r)}
  if(S.view==='rep')rRep();
- if(S.view==='liq'){const a=document.activeElement;if(!force&&a&&a.closest&&a.closest('#liqList')){S.liqDirty=true}else rLiq(r);rLiqClose(r)}
+ if(S.view==='liq'){rSr(r);const a=document.activeElement;if(!force&&a&&a.closest&&a.closest('#liqList')){S.liqDirty=true}else rLiq(r);rLiqClose(r)}
 }
 
 /* carga */
@@ -703,9 +712,9 @@ document.addEventListener('click',e=>{const f=e.target.dataset&&e.target.dataset
 const repRutas=()=>Object.values(S.rutas).filter(r=>r.cedis===S.ced).sort((a,b)=>String(a.unidad).localeCompare(String(b.unidad)));
 const ordOs=r=>omesOf(r).sort((a,b)=>(a.fin||9e15)-(b.fin||9e15));
 function rRep(){
- const rs=repRutas();$('repInfo').textContent=CED[S.ced]+' · '+dmy(S.fecha);
+ rUni();const rs=repRutas();$('repInfo').textContent=CED[S.ced]+' · '+dmy(S.fecha);
  $('repBody').innerHTML=rs.length?rs.map(r=>{const T=tiempos(r),st=stats(r),en=Object.values(T).map(t=>t.entre).filter(x=>x!=null);
-  return `<div class="rp"><h3>Unidad ${esc(r.unidad)}${r.operador?' · '+esc(r.operador):''}</h3><p class="muted">${st.real} de ${st.tot} realizadas · ${st.no} no realizadas · ${st.pe} pendientes${en.length?' · promedio entre solicitudes '+dur(en.reduce((a,b)=>a+b,0)/en.length)+' · mayor '+dur(Math.max(...en)):''}</p>
+  return `<div class="rp"><h3>Unidad ${esc(r.unidad)}${r.operador?' · '+esc(r.operador):''}</h3>${r.sr?'<p class="muted">'+esc(srEst(r).t+(srTxt(r,r.cedis)?' · '+srTxt(r,r.cedis):''))+'</p>':''}<p class="muted">${st.real} de ${st.tot} realizadas · ${st.no} no realizadas · ${st.pe} pendientes${en.length?' · promedio entre solicitudes '+dur(en.reduce((a,b)=>a+b,0)/en.length)+' · mayor '+dur(Math.max(...en)):''}</p>
 <div class="scroll"><table class="stack"><thead><tr><th>#</th><th>OME</th><th>Movimiento</th><th>Cliente</th><th>Estado</th><th>Llegó</th><th>Terminó</th><th>Traslado</th><th>En sitio</th><th>Desde la anterior</th><th>Ubicación</th><th>Evidencia</th></tr></thead><tbody>${ordOs(r).map(o=>{const t=T[o.id]||{};return `<tr><td>${t.n||''}</td><td><b>${esc(o.ome)}</b></td><td>${esc(o.tipo)}</td><td>${esc(o.cli)}</td><td class="${o.estado==='No realizado'?'e-No':'e-'+esc(o.estado||'Pendiente')}">${esc(o.estado||'Pendiente')}${o.motivo?'<div class="muted">'+esc(o.motivo)+'</div>':''}${o.com?'<div class="muted">'+esc(o.com)+'</div>':''}</td><td>${o.llegada?fmtT(o.llegada):''}</td><td>${o.fin?fmtT(o.fin):''}</td><td>${dur(t.traslado)}</td><td>${dur(t.sitio)}</td><td>${dur(t.entre)}</td><td>${mapA(o.gps)}</td><td><div class="ph">${imgs(o.fotos)}</div></td></tr>`}).join('')}</tbody></table></div></div>`}).join(''):'<div class="empty">No hay rutas registradas en esta fecha.</div>';
 }
 const RH=['Fecha','CEDIS','Unidad','Instalador','Orden','OME','Movimiento','NUD','Cliente','Dirección','Estado','Motivo','Comentario','Hora llegada','Hora término','Traslado (min)','En sitio (min)','Desde la anterior (min)','Latitud','Longitud','Mapa','Fotos','Eco entregado','Serie entregada','Eco recogido','Serie recogida'];
@@ -719,7 +728,7 @@ async function pdfRep(){
  for(const r of rs){
   if(!first)d.addPage();first=false;const T=tiempos(r),st=stats(r),os=ordOs(r);
   d.setFont('helvetica','bold');d.setFontSize(12);d.text(razon(),M,12);d.setFontSize(11);d.text('REPORTE DIARIO DE SOLICITUDES · '+(CED[r.cedis]||r.cedis).toUpperCase(),M,18);
-  d.setFont('helvetica','normal');d.setFontSize(9.5);d.text('Fecha: '+dmy(r.fecha)+'   Unidad: '+r.unidad+'   Instalador: '+(r.operador||'')+'   Realizadas: '+st.real+' de '+st.tot+'   No realizadas: '+st.no+'   Pendientes: '+st.pe,M,24);
+  d.setFont('helvetica','normal');d.setFontSize(9.5);d.text('Fecha: '+dmy(r.fecha)+'   Unidad: '+r.unidad+'   Instalador: '+(r.operador||'')+'   Realizadas: '+st.real+' de '+st.tot+'   No realizadas: '+st.no+'   Pendientes: '+st.pe+(r.sr&&r.sr.sal?'   Salida: '+fmtTc(r.sr.sal,r.cedis):'')+(r.sr&&r.sr.reg?'   Regreso: '+fmtTc(r.sr.reg,r.cedis):''),M,24);
   let y=tbl(d,{startY:28,head:[['#','OME','Movimiento','Cliente','Estado / motivo','Llegó','Terminó','Traslado','En sitio','Desde anterior','Ubicación']],body:os.map(o=>{const t=T[o.id]||{};return[t.n||'',o.ome,o.tipo,o.cli,(o.estado||'Pendiente')+(o.motivo?': '+o.motivo:'')+(o.com?' ('+o.com+')':''),o.llegada?fmtT(o.llegada):'',o.fin?fmtT(o.fin):'',dur(t.traslado),dur(t.sitio),dur(t.entre),o.gps?o.gps.lat+', '+o.gps.lng:'']}),columnStyles:{0:{cellWidth:8},3:{cellWidth:46},4:{cellWidth:52}}})+6;
   for(const o of os){const fs=o.fotos||[];if(!fs.length)continue;
    if(y>160){d.addPage();y=14}d.setFont('helvetica','bold');d.setFontSize(9);d.text('Evidencia OME '+(o.ome||'')+' · '+(o.cli||'')+' · '+(o.estado||'Pendiente'),M,y);y+=3;let x=M;const h=45;
@@ -729,6 +738,53 @@ async function pdfRep(){
  pie(d,'Reporte '+S.fecha);return d}
 $('repPdf').onclick=async()=>{const b=$('repPdf');b.disabled=true;toast('Generando PDF con fotos…');try{const d=await pdfRep();await dl('Reporte '+CED[S.ced]+' '+S.fecha+'.pdf',d.output('blob'))}catch(e){err(e)}finally{b.disabled=false}};
 
+
+/* salida y regreso de la unidad al CEDIS (ruta.sr): el operador lo marca con un toque; capturista y admin pueden capturar o corregir */
+const NOS=INC.filter(x=>x!=='Sin incidencias');
+const fmtTc=(t,c)=>{try{return new Date(t).toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:TZ[c]||'America/Cancun'})}catch(e){return fmtT(t)}};
+const aMs=(f,h,c)=>{const[y,m,d]=f.split('-').map(Number),[H,Mi]=h.split(':').map(Number);return Date.UTC(y,m-1,d,H+(TZ[c]==='America/Merida'?6:5),Mi)};
+function srEst(r){const s=r&&r.sr||{};if(s.nos&&!s.sal)return{k:'nos',t:'NO SALE · '+s.nos};if(s.reg)return{k:'ced',t:'EN CEDIS'};if(s.sal)return{k:'ruta',t:'EN RUTA'};return{k:'pen',t:'PENDIENTE'}}
+function srTxt(r,c){const s=r&&r.sr||{},p=[];if(s.sal)p.push('salió '+fmtTc(s.sal,c));if(s.reg)p.push('regresó '+fmtTc(s.reg,c));if(s.sal&&s.reg)p.push(dur((s.reg-s.sal)/60000)+' fuera');return p.join(' · ')}
+function rSr(r){const b=$('srBox');if(!S.uni){b.hidden=true;return}b.hidden=false;const s=r&&r.sr||{},e=srEst(r);
+ b.innerHTML=`<h3>Unidad ${esc(S.uni)} · <span class="sr-${e.k}">${esc(e.t)}</span></h3><p class="muted" style="margin:0">${esc(srTxt(r,S.ced))||'Toca el botón en cuanto la unidad salga del CEDIS, y otra vez cuando regrese.'}</p>`+
+ (s.nos&&!s.sal?'':!s.sal?'<button type="button" data-sr="sal">Salí del CEDIS</button>':!s.reg?'<button type="button" data-sr="reg">Regresé al CEDIS</button>':'')}
+$('srBox').onclick=async e=>{const k=e.target.dataset&&e.target.dataset.sr;if(!k)return;
+ if(k==='reg'&&omesOf(cur()).some(o=>(o.estado||'Pendiente')==='Pendiente')&&!S.regArm){S.regArm=true;return toast('Tienes OMEs sin liquidar. Toca otra vez para registrar el regreso así')}
+ S.regArm=false;e.target.disabled=true;const gp=await geo();
+ try{await upd({sr:Object.assign({[k]:Date.now()},gp?{[k+'G']:gp}:{})});toast((k==='sal'?'Salida registrada ':'Regreso registrado ')+fmtTc(Date.now(),S.ced))}catch(x){err(x);e.target.disabled=false}};
+
+/* tablero de unidades (Reporte del día): el admin ve los 7 CEDIS, el capturista el suyo */
+S.uniR=null;let uniK='';
+async function cargarUni(){if(SES.rol!=='admin')return rUni();const k=S.fecha;try{const j=await api('rutas',{desde:k,hasta:k,cedis:''});if(k!==S.fecha)return;S.uniR=j.rutas||{};uniK=k;rUni()}catch(e){}}
+function uniFilas(){const adm=SES.rol==='admin';if(adm&&(!S.uniR||uniK!==S.fecha))return null;const R=adm?S.uniR:S.rutas,out=[];
+ (adm?ORDC:[S.ced]).forEach(c=>{const rs=Object.values(R).filter(r=>r.cedis===c&&r.fecha===S.fecha&&r.unidad!=='EXTERNO'),ns=unis(c).map(u=>u.n);
+  rs.forEach(r=>{if(!ns.includes(r.unidad))ns.push(r.unidad)});ns.forEach(n=>out.push({c,n,r:rs.find(r=>r.unidad===n)||null}))});return out}
+const hhIn=(r,k,c)=>r&&r.sr&&r.sr[k]?fmtTc(r.sr[k],c):'';
+function rUni(){if(S.view!=='rep'||!$('uBody'))return;$('uWa').hidden=SES.rol!=='admin';const a=document.activeElement;if(a&&a.closest&&a.closest('#uBody'))return;
+ const fs=uniFilas();$('uInfo').textContent=(SES.rol==='admin'?'Todos los CEDIS':CED[S.ced])+' · '+dmy(S.fecha)+'. El operador lo marca desde Liquidación; aquí puedes capturar o corregir la hora.';
+ if(!fs){$('uBody').innerHTML='<div class="empty">Cargando unidades…</div>';return}
+ if(!fs.length){$('uBody').innerHTML='<div class="empty">No hay unidades en Catálogos.</div>';return}
+ $('uBody').innerHTML=`<table class="stack"><thead><tr><th>CEDIS</th><th>Unidad</th><th>Estatus</th><th>Salida</th><th>Regreso</th><th>No sale (motivo)</th><th>OMEs</th><th></th></tr></thead><tbody>${fs.map(f=>{const e=srEst(f.r),st=f.r?stats(f.r):null,s=f.r&&f.r.sr||{};
+  return `<tr data-c="${esc(f.c)}" data-n="${esc(f.n)}"><td>${esc(CED[f.c])}</td><td><b>${esc(f.n)}</b>${f.r&&f.r.operador?'<div class="muted">'+esc(f.r.operador)+'</div>':''}</td><td class="sr-${e.k}"><b>${esc(e.k==='nos'?'NO SALE':e.t)}</b>${s.sal&&s.reg?'<div class="muted">'+dur((s.reg-s.sal)/60000)+' fuera</div>':''}</td>
+<td><input type="time" data-k="sal" value="${hhIn(f.r,'sal',f.c)}"></td><td><input type="time" data-k="reg" value="${hhIn(f.r,'reg',f.c)}"></td>
+<td><select data-k="nos"><option value="">—</option>${NOS.map(m=>`<option${s.nos===m?' selected':''}>${esc(m)}</option>`).join('')}</select></td>
+<td>${st&&st.tot?st.real+' de '+st.tot:'—'}</td><td><button type="button" class="sm" data-us="1">Guardar</button></td></tr>`}).join('')}</tbody></table>`}
+$('uBody').onclick=async e=>{const b=e.target.closest('[data-us]');if(!b)return;const tr=b.closest('tr'),c=tr.dataset.c,n=tr.dataset.n,g=k=>tr.querySelector('[data-k="'+k+'"]').value;
+ const sal=g('sal'),reg=g('reg'),nos=g('nos');if(reg&&!sal)return toast('Captura primero la hora de salida');if(sal&&reg&&reg<sal)return toast('El regreso no puede ser antes de la salida');
+ const R=SES.rol==='admin'?S.uniR:S.rutas,id=S.fecha+'_'+c+'_'+slug(n),r0=R[id],sr={nos};
+ [['sal',sal],['reg',reg]].forEach(([k,v])=>{if(v!==hhIn(r0,k,c))sr[k]=v?aMs(S.fecha,v,c):null});
+ b.disabled=true;try{const j=await api('upsert',{id,unidad:n,patch:{sr}});if(j.ruta){if(S.uniR)S.uniR[id]=j.ruta;if(c===S.ced)S.rutas[id]=j.ruta}document.activeElement&&document.activeElement.blur();toast('Guardado · '+n);rUni()}catch(x){err(x)}finally{b.disabled=false}};
+$('uWa').onclick=()=>{if(SES.rol!=='admin')return toast('El estatus a Juan Carlos solo lo envía el administrador');const fs=uniFilas();if(!fs)return toast('Espera a que carguen las unidades');if(!fs.length)return toast('No hay unidades en Catálogos');
+ const ah=fmtTc(Date.now(),'CUN'),h=parseInt(ah,10),sal=h<12?'Buen día':h<19?'Buenas tardes':'Buenas noches',ic={ruta:'🚚',ced:'🏠',pen:'⏳',nos:'⛔'};
+ const L=fs.map(f=>{const e=srEst(f.r),x=srTxt(f.r,f.c),st=f.r?stats(f.r):null;
+  return ic[e.k]+' '+CED[f.c]+' '+f.n+': '+e.t+(e.k==='pen'?' (no ha salido)':'')+(x?' · '+x:'')+(e.k!=='pen'&&st&&st.tot?' · '+st.real+' de '+st.tot+' movimientos realizados':'')});
+ const cnt=k=>fs.filter(f=>srEst(f.r).k===k).length;
+ compartir([sal+', Juan.','Comparto el estatus de las unidades de ADC al '+dmy(S.fecha)+', '+ah+' h:','',...L,'','En ruta: '+cnt('ruta')+' · En CEDIS: '+cnt('ced')+' · Pendientes: '+cnt('pen')+' · No salen: '+cnt('nos'),'','Saludos.'].join('\n'),[])};
+$('uXls').onclick=()=>{if(!window.XLSX)return toast('El generador de Excel aún se está cargando');const fs=uniFilas();if(!fs||!fs.length)return toast('No hay unidades');
+ const rows=fs.map(f=>{const s=f.r&&f.r.sr||{},st=f.r?stats(f.r):{tot:0,real:0},m=g=>g?'https://maps.google.com/?q='+g.lat+','+g.lng:'';
+  return[dmy(S.fecha),CED[f.c],f.n,f.r&&f.r.operador||'',srEst(f.r).k==='nos'?'NO SALE':srEst(f.r).t,s.sal?fmtTc(s.sal,f.c):'',s.reg?fmtTc(s.reg,f.c):'',s.sal&&s.reg?Math.round((s.reg-s.sal)/60000):'',s.nos||'',st.tot,st.real,m(s.salG),m(s.regG),s.salP||'',s.regP||'']});
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Fecha','CEDIS','Unidad','Instalador','Estatus','Hora salida','Hora regreso','Minutos fuera','Motivo no sale','OMEs','Realizadas','Mapa salida','Mapa regreso','Registró salida','Registró regreso']].concat(rows)),'Salidas');
+ dl('Salidas unidades '+S.fecha+'.xlsx',new Uint8Array(XLSX.write(wb,{bookType:'xlsx',type:'array'})))};
 /* productividad: mismo formato que la hoja Movs (PROG / REAL / VF / % / INCIDENCIA por unidad y día) */
 const monday=s=>{const d=pd(s);const k=(d.getDay()+6)%7;d.setDate(d.getDate()-k);return d};
 function stats(r){const os=omesOf(r),no=os.filter(o=>o.estado==='No realizado'),pe=os.filter(o=>(o.estado||'Pendiente')==='Pendiente');
@@ -740,7 +796,7 @@ function movs(r){
  omesOf(r).forEach(o=>{const c=CAT[o.tipo]||'OTROS',n=cuenta(o);P[c]+=n;
   if(o.estado==='Realizado')R[c]+=n;else if(o.estado==='No realizado'){vf+=n;if(INC.includes(o.motivo))mot[o.motivo]=(mot[o.motivo]||0)+n}else pe+=n});
  const pt=CATS.reduce((a,c)=>a+P[c],0),rt=CATS.reduce((a,c)=>a+R[c],0);
- const auto=!pt?'':rt>=pt?'Sin incidencias':((Object.entries(mot).sort((a,b)=>b[1]-a[1])[0]||[''])[0]);
+ const auto=!pt?(r.sr&&r.sr.nos||''):rt>=pt?'Sin incidencias':((Object.entries(mot).sort((a,b)=>b[1]-a[1])[0]||[''])[0]);
  return{P,R,vf,pe,pt,rt,auto,inc:r.inc||auto}}
 const rutaId=r=>r.fecha+'_'+r.cedis+'_'+slug(r.unidad);
 $('pGo').onclick=async()=>{
@@ -849,7 +905,7 @@ async function cargar(sil){
  if(cargando&&sil)return;cargando=true;
  const g=S.gen,k=ctxKey();
  try{const j=await api('rutas',SES.rol==='op'?{id:rid(),cedis:S.ced}:{desde:S.fecha,hasta:S.fecha,cedis:S.ced});
-  if(g!==S.gen||k!==ctxKey())return;S.rutas=j.rutas||{};note(modoPrueba()?MSG_PRUEBA:'');refresh()}
+  if(g!==S.gen||k!==ctxKey())return;S.rutas=j.rutas||{};note(modoPrueba()?MSG_PRUEBA:'');refresh();if(S.view==='rep')cargarUni()}
  catch(e){if(!e.sesion)note('Sin conexión: se muestra lo último que cargó. Se vuelve a intentar solo.')}
  finally{cargando=false}
 }
