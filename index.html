@@ -49,7 +49,7 @@ body.out .top,body.out .metro,body.out main{display:none}
 <div id="login"><div class="lg">
 <img src="logo.png" alt="" onerror="this.remove()">
 <h1>Liquidaciones de ruta</h1>
-<p class="muted">Entra con la clave de tu CEDIS. El capturista y el operador tienen claves distintas.</p>
+<p class="muted">Entra con la clave de tu CEDIS. El capturista y el operador tienen claves distintas. Técnicos y validadores: elige «Reparaciones» y usa tu clave personal.</p>
 <label>CEDIS<select id="lCed"></select></label>
 <label>Clave<input id="lClave" type="password" inputmode="numeric" autocomplete="current-password"></label>
 <p id="lErr" role="alert"></p>
@@ -101,10 +101,13 @@ fieldset{border:2px dashed var(--line);border-radius:12px;padding:10px;margin:10
 <button class="st" data-v="salida" style="--c:var(--blue)"><i></i>Vale de salida</button>
 <button class="st" data-v="liq" style="--c:var(--amb)"><i></i>Liquidación</button>
 <button class="st" data-v="entrada" style="--c:var(--grn)"><i></i>Vale de entrada</button>
+<button class="st" data-v="cierre" style="--c:#c2185b"><i></i>Cierre de ruta</button>
 <button class="st" data-v="rep" style="--c:#0d7680"><i></i>Reporte del día</button>
 <button class="st" data-v="prod" style="--c:var(--ink)"><i></i>Productividad</button>
 <button class="st" data-v="folios" style="--c:#8a93a3"><i></i>Folios</button>
 <button class="st" data-v="cat" style="--c:#8a93a3"><i></i>Catálogos</button>
+<button class="st" data-v="repa" style="--c:#e65100"><i></i>Reparaciones</button>
+<button class="st" data-v="alm" style="--c:#6d4c41"><i></i>Almacén</button>
 </nav>
 
 <main>
@@ -199,6 +202,23 @@ fieldset{border:2px dashed var(--line);border-radius:12px;padding:10px;margin:10
 <h3>Vales de entrada del día</h3><div id="EList" style="margin-top:8px"></div>
 </section>
 
+<section id="v-cierre" style="--c:#c2185b">
+<div class="sh"><h2>Cierre de ruta</h2><p id="cierreInfo"></p></div>
+<div class="box"><p class="muted" style="margin:0">Al descargar la unidad: recibe la copia GEPP de cada hoja de cancelación, lee la placa de cada equipo y captúrala aquí. La app la compara con la OME (que es lo que dice la hoja de cancelación) y con lo que capturó el instalador. Lo que no coincida va a <b>cuarentena</b>, no a piso, y se avisa a Adrián el mismo día.</p></div>
+<div class="kpi" id="cuKpi"></div>
+<div id="cuList"></div>
+<div class="box"><h3>Equipo que llegó sin OME</h3><p class="muted" style="margin:0 0 6px">Va a cuarentena como incidencia 5 hasta saber de dónde salió.</p><div class="g"><label>Tipo de equipo<input id="cxTipo"></label><label>No. Eco<input id="cxEco"></label><label>Serie<input id="cxSerie"></label><label>Nota<input id="cxNota"></label></div><div class="row"><button class="sec sm" type="button" id="cxAdd">Registrar en cuarentena</button></div><div id="cxList"></div></div>
+<div class="box"><h3>Cerrar el cuadre</h3><label class="chk"><input type="checkbox" id="cuFirma"><span>La brigada firmó su hoja de liquidación y entregó las copias GEPP de las hojas de cancelación</span></label><p class="muted" id="cuState"></p><div class="row"><button id="cuClose" type="button">Cerrar cuadre de la ruta</button><button id="cuWa" class="sec" type="button">Enviar cuadre por WhatsApp</button></div></div>
+<div class="box"><h3>Incidencias abiertas · últimos 30 días</h3><p class="muted" style="margin:0 0 6px">Incluye el conteo por instalador: un error al mes es normal, varios equipos distintos no.</p><div class="row"><button id="cuOpen" class="sec sm" type="button">Consultar</button></div><div id="cuAbiertas"></div></div>
+</section>
+
+<style>
+.cu-ok{color:var(--grn)}.cu-inc{color:#b26a00}.cu-grave{color:var(--red)}.cu-pend,.cu-na{color:var(--mut)}
+.card[data-k=ok]{border-left-color:var(--grn)}.card[data-k=inc]{border-left-color:#b26a00}.card[data-k=grave]{border-left-color:var(--red);box-shadow:0 0 0 3px var(--red)}
+.al{margin:8px 0 0;padding-left:20px;color:#b26a00;font-weight:700;font-size:14px}
+.card [data-cua=save]{width:100%;margin-top:12px}.card .wa{background:#128c4a;color:#fff;margin-top:8px}
+#v-cierre .chk span{font-size:14px}
+</style>
 <section id="v-rep" style="--c:#0d7680">
 <div class="sh"><h2>Reporte del día</h2><p id="repInfo"></p></div>
 <div class="box"><h3>Salidas y regresos de unidades</h3><p class="muted" id="uInfo" style="margin:0 0 8px"></p><div class="scroll" id="uBody"></div>
@@ -230,6 +250,46 @@ fieldset{border:2px dashed var(--line);border-radius:12px;padding:10px;margin:10
 <div class="g" style="margin-top:10px"><label>Unidades: una por renglón, «No. unidad | Placas»<textarea id="cUni" rows="6" placeholder="41791 | DC-0658-G"></textarea></label><label>Instaladores: uno por renglón<textarea id="cOps" rows="6"></textarea></label></div>
 <div class="row"><button id="cSave" type="button">Guardar catálogo</button></div></div>
 </section>
+
+<style>
+body.rp .ctx>label,body.rp .top p,body.rp .metro,.tabs[hidden],label[hidden]{display:none}body.rp .top{padding:12px 16px 8px}body.rp .ctx{margin-top:6px}body.rp main{padding-top:0}
+.tabs,.chips{display:flex;flex-wrap:wrap;gap:6px}.tabs{margin-top:12px}.chips{margin:0 0 12px}
+.tabs button,.chips button{min-height:36px;padding:4px 12px;font-size:14px;background:transparent;color:var(--ink);border:2px solid var(--line)}
+.tabs button[aria-pressed=true],.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.rcard[data-sem=r]{border-left-color:var(--red)}.rcard[data-sem=a]{border-left-color:var(--amb)}.rcard[data-sem=v]{border-left-color:var(--grn)}
+.dias{font-weight:800;font-size:13px}.d-r{color:var(--red)}.d-a{color:#b26a00}.d-v{color:var(--grn)}
+.ra{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.ra button.sec{background:transparent}
+.fbtn{display:inline-flex;align-items:center;min-height:36px;padding:4px 12px;border-radius:999px;background:var(--blue);color:#fff;font-weight:800;font-size:14px;cursor:pointer}
+.fbtn[aria-busy=true]{opacity:.5;pointer-events:none}
+.rsel{width:22px;height:22px;min-height:0;flex:none}
+.rcard details{margin-top:8px}.rcard summary{cursor:pointer}
+.grp{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px}.grp h3{margin-bottom:4px}
+.dgd{border:0;border-radius:14px;padding:0;width:min(98vw,760px);max-height:94vh}.dgd form{padding:14px}.dgtop{display:flex;justify-content:space-between;align-items:center;gap:8px;position:sticky;top:-14px;background:var(--bg);padding:8px 0;z-index:1}
+.dgs{border:2px solid var(--line);border-radius:12px;margin:0 0 10px;padding:6px 10px 10px}.dgs legend{font-weight:800;font-size:14px;padding:0 4px}
+.dgr{display:grid;grid-template-columns:1fr 52px 52px 52px;gap:6px;align-items:center;padding:3px 0;font-size:14px;line-height:1.2}.dgr>span:first-child{overflow-wrap:break-word}.dgr.gap{margin-top:8px}.dgr.dgh{font-size:11px;color:var(--mut);font-weight:700;text-align:center;line-height:1.1}
+.dgr input{min-height:38px;padding:4px 6px;text-align:center}.dgr input.c-r{border-color:var(--amb)}.dgr input.c-b{border-color:light-dark(#bfe3cf,#1e4d36)}
+.akp{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:0 0 14px}.akp>div{background:var(--card);border-radius:12px;padding:10px 12px}.akp b{display:block;font-size:24px;font-weight:800}.akp span{font-size:13px;color:var(--mut)}
+.alr{display:grid;grid-template-columns:1fr;gap:8px;background:var(--card);border-radius:12px;padding:10px 12px;margin-bottom:8px;border-left:6px solid transparent}.alr.chg{border-left-color:var(--amb)}
+.alq{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.alq input{min-height:40px}@media(min-width:760px){.alr{grid-template-columns:1fr 380px;align-items:center}}
+#rpMail{white-space:pre-wrap;font-size:14px;background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:10px;margin:8px 0 0}
+.tb td,.tb th{text-align:center}.tb td:first-child,.tb th:first-child{text-align:left}.tb .r{color:var(--red);font-weight:800}
+</style>
+<section id="v-repa" style="--c:#e65100">
+<div class="sh"><h2>Reparaciones</h2><p id="rpInfo"></p></div>
+<div class="box"><div class="g"><label id="rpCedL">CEDIS<select id="rpCed"></select></label><label>Buscar económico, serie o modelo<input id="rpQ" type="search"></label></div>
+<div class="tabs" id="rpTabs"></div></div>
+<div id="rpCargaBox" class="box" hidden><h3>Cargar la lista semanal de SIO</h3>
+<p class="muted" style="margin:0 0 8px">Sube <b>sio_activos.csv</b> (lo genera cada semana el script de listas PEPS). Los equipos en Reparación que no estén en la app entran a Diagnóstico; los que SIO ya tenga en Disponible o Chatarra se cierran solos; los que la app pasó a piso pero SIO sigue teniendo en reparación quedan como pendientes de mover en SIO.</p>
+<div class="g"><label>Archivo CSV<input id="rpFile" type="file" accept=".csv,text/csv"></label><label>Fecha del corte<input id="rpCorte" type="date"></label></div>
+<p class="muted" id="rpPrev" style="margin:8px 0 0"></p>
+<div class="row"><button id="rpSubir" type="button" disabled>Cargar a la app</button></div><p id="rpRes" style="margin:8px 0 0;font-weight:700"></p></div>
+<div id="rpBody"></div>
+</section>
+<section id="v-alm" style="--c:#6d4c41">
+<div class="sh"><h2>Almacén de refacciones</h2><p id="alInfo"></p></div>
+<div class="box"><label>Buscar SKU, descripción, componente o modelo<input id="alQ" type="search"></label><div class="tabs" id="alTabs"></div></div>
+<div id="alBody"></div>
+</section>
 </main>
 <div id="toast" role="status"></div>
 <dialog id="dCa" style="border:0;border-radius:14px;padding:0;width:min(96vw,460px);max-height:92vh">
@@ -243,6 +303,21 @@ fieldset{border:2px dashed var(--line);border-radius:12px;padding:10px;margin:10
 <label>No. de contrato — opcional<input id="caCon"></label>
 <p class="muted" style="margin:0;font-size:12px">Los datos que no captures quedan en blanco para llenarse a mano.</p>
 <div class="row"><button id="caGo" type="button">Generar vale foliado</button><button class="sec" value="x">Cancelar</button></div>
+</form></dialog>
+<dialog id="dDg" class="dgd"><form method="dialog">
+<div class="dgtop"><h3>Hoja de diagnóstico</h3><button class="sec sm" value="x">Cerrar</button></div>
+<p class="muted" id="dgInfo" style="margin:0 0 10px"></p>
+<div class="g"><label>Modelo<input id="dgMod"></label><label>No. activo<input id="dgAc0"></label><label>No. serie<input id="dgSerie"></label><label>Marca<input id="dgMarca"></label>
+<label>CEDIS origen<input id="dgCedT"></label><label>No. puertas<input id="dgPu" inputmode="numeric"></label><label>Fecha diagnóstico<input id="dgFe" type="date"></label><label>Fecha fabricación (mes/año)<input id="dgFab" type="month"></label>
+<label>Tipo de equipo<select id="dgTipo"><option>Vertical</option><option>Horizontal</option><option value="Pass through">Pass trough</option><option>Otro</option></select></label><label id="dgOtroL" hidden>Especifique<input id="dgOtro"></label></div>
+<p class="muted" id="dgAge" style="margin:8px 0;font-weight:700"></p>
+<h3>Checklist de condiciones</h3><p class="muted" style="margin:4px 0 8px">Cantidades. <b>Requiere</b> = pieza nueva del almacén (entra al concentrado de refacciones). <b>Repara</b> = se arregla sin pieza nueva.</p>
+<div id="dgCk"></div>
+<fieldset class="dgs"><legend>Resultado</legend><label class="chk"><input type="checkbox" id="dgL"><span><b>Listo para el mercado</b></span></label><label class="chk"><input type="checkbox" id="dgLv"><span><b>Solo requiere lavado</b></span></label></fieldset>
+<fieldset class="dgs"><legend>Descripción de actividad (las que requiera)</legend><div id="dgActs"></div></fieldset>
+<fieldset class="dgs"><legend>Característica principal y servicio</legend><div id="dgCar"></div></fieldset>
+<div class="g"><label>Nombre del diagnosticador<input id="dgN"></label><label>Observaciones<textarea id="dgObs" rows="2"></textarea></label></div>
+<div class="row"><button id="dgGo" type="button">Guardar y asignar folio</button><button type="button" class="sec" id="dgDel">Descartar lo no guardado</button></div>
 </form></dialog>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -275,7 +350,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const val=id=>$(id).value.trim();
 let LS={};try{LS=JSON.parse(localStorage.getItem('liq-ctx')||'{}')}catch(e){}
 let SES={};try{SES=JSON.parse(localStorage.getItem('liq-ses')||'{}')||{}}catch(e){}
-const S={ced:CED[LS.ced]?LS.ced:'CUN',uni:LS.uni||'',fecha:ymd(new Date()),view:'carga',rutas:{},cfg:null,cfgOk:false,man:{S:[],E:[]},edit:null,prod:null,hist:{},liqDirty:false,closeArm:false,gen:0,draft:{}};
+const S={ced:CED[LS.ced]?LS.ced:'CUN',uni:LS.uni||'',fecha:ymd(new Date()),view:'carga',rutas:{},cfg:null,cfgOk:false,man:{S:[],E:[]},edit:null,prod:null,hist:{},liqDirty:false,closeArm:false,gen:0,draft:{},cuDraft:{}};
 const saveLS=()=>{try{localStorage.setItem('liq-ctx',JSON.stringify({ced:S.ced,uni:S.uni}))}catch(e){}};
 let tt;const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3500)};
 const note=m=>{const n=$('note');n.textContent=m;n.classList.toggle('on',!!m)};
@@ -284,7 +359,7 @@ const err=e=>toast(e&&(e.message||e.code)?(e.message||e.code):'Error');
 /* API: Apps Script (o modo prueba local) */
 const modoPrueba=()=>!CONFIG.API_URL;
 const MSG_PRUEBA='Modo prueba: los datos se guardan solo en este navegador. Falta configurar API_URL.';
-const authActual=()=>SES.admin?{admin:true,pin:SES.pin}:{cedis:SES.cedis,clave:SES.clave};
+const authActual=()=>SES.admin?{admin:true,pin:SES.pin}:SES.rep?{rep:true,clave:SES.clave}:{cedis:SES.cedis,clave:SES.clave};
 async function api(accion,d={}){
  const body=Object.assign({},d,{accion,token:CONFIG.TOKEN,auth:d.auth||authActual()});
  let j;
@@ -299,18 +374,38 @@ const MK=k=>{try{return JSON.parse(localStorage.getItem('liqmock-'+k)||'null')}c
 const MKs=(k,v)=>localStorage.setItem('liqmock-'+k,JSON.stringify(v));
 async function mock(accion,d){
  await sleep(120);const a=d.auth||{};let u=null;
- if(a.admin){if(a.pin==='0000')u={rol:'admin',cedis:null}}else if(CED[a.cedis]){if(a.clave==='1111')u={rol:'cap',cedis:a.cedis};if(a.clave==='2222')u={rol:'op',cedis:a.cedis}}
- if(!u)return{ok:false,sesion:true,error:a.admin?'PIN de administrador incorrecto':'Clave del CEDIS incorrecta'};
+ if(a.admin){if(a.pin==='0000')u={rol:'admin',cedis:null}}else if(a.rep){u={'3333':{rol:'tec',cedis:['CUN'],nombre:'Gerardo (prueba)'},'4444':{rol:'val',cedis:['CUN','CRP'],nombre:'Cristian (prueba)'},'5555':{rol:'val',cedis:['VLD','TIZ'],nombre:'Julio (prueba)'},'6666':{rol:'tec',cedis:['VLD','TIZ'],nombre:'Roger (prueba)'},'7777':{rol:'alm',cedis:['CUN'],nombre:'Nico (prueba)'}}[a.clave]||null}else if(CED[a.cedis]){if(a.clave==='1111')u={rol:'cap',cedis:a.cedis};if(a.clave==='2222')u={rol:'op',cedis:a.cedis}}
+ if(!u)return{ok:false,sesion:true,error:a.admin?'PIN de administrador incorrecto':a.rep?'Clave personal incorrecta':'Clave del CEDIS incorrecta'};
+ if((u.rol==='tec'||u.rol==='val')&&!['login','cfg','foto','verFoto','repLista','repMov','repDiag'].includes(accion))return{ok:false,error:'Tu clave solo da acceso a Reparaciones'};
+ if(u.rol==='alm'&&!['login','cfg','refLista','refGuardar','almMov','almCerrar'].includes(accion))return{ok:false,error:'Tu clave solo da acceso al Almacén'};
  const cfg=MK('cfg')||{razon:'BEBIDAS PURIFICADAS S DE RL DE CV',ced:{}},R=MK('rutas')||{},ok=c=>u.rol==='admin'||u.cedis===c;
- if(accion==='login'||accion==='cfg')return{ok:true,rol:u.rol,cedis:u.cedis,cfg};
+ if(accion==='login'||accion==='cfg')return{ok:true,rol:u.rol,cedis:u.cedis,nombre:u.nombre||'',cfg};
+ if(accion==='repLista'){const M=MK('rep')||{},lim=Date.now()-15*864e5;return{ok:true,corte:MK('repCorte')||'',items:Object.values(M).filter(it=>!(it.et==='Cerrado'&&(it.upd||0)<lim&&!it.dif&&!(it.sioTr&&!it.sioTr.ok))&&(u.rol==='admin'||repMio(u,it.ced)||(it.tr&&repMio(u,it.tr.dest))||(it.sioTr&&!it.sioTr.ok&&repMio(u,it.sioTr.de))))}}
+ if(accion==='repMov'){const M=MK('rep')||{},now=Date.now(),dd=Object.assign({},d.d||{});if(d.acc==='trSol')dd.id='TR-'+now.toString(36).toUpperCase();
+  for(const k of d.keys||[]){if(!M[k])return{ok:false,error:'Equipo '+k+' no encontrado'};const e=repMover(M[k],d.acc,dd,u,now,CED);if(e)return{ok:false,error:e}}
+  MKs('rep',M);return{ok:true,items:(d.keys||[]).map(k=>M[k])}}
+ if(accion==='repCarga'){if(u.rol!=='admin')return{ok:false,error:'Solo el administrador carga la lista de SIO'};const M=MK('rep')||{},r=repCargar(M,d.filas,u,d.corte||ymd(new Date()),Date.now());MKs('rep',M);MKs('repCorte',d.corte||'');return{ok:true,res:r.res}}
+ if(accion==='repDiag'){if(u.rol!=='tec'&&u.rol!=='admin')return{ok:false,error:'La hoja de diagnóstico la llena el técnico'};const M=MK('rep')||{},it=M[d.k],now=Date.now();if(!it)return{ok:false,error:'Equipo no encontrado'};if(!repMio(u,it.ced))return{ok:false,error:'El equipo '+(it.eco||it.serie)+' no es de tu CEDIS'};
+  const c=dgLimpia(d.dg,ymd(new Date()));if(c.e)return{ok:false,error:c.e};if(d.folio&&!(it.dg&&it.dg.f===d.folio))return{ok:false,error:'La hoja '+d.folio+' ya no es la vigente de este equipo'};const p=repDiag(JSON.parse(JSON.stringify(it)),c.dg,d.folio||'HD',u,now);if(p)return{ok:false,error:p};
+  let f=d.folio;if(!f){const F=MK('folios')||{},kk='HD-'+it.ced;F[kk]=(F[kk]||0)+1;MKs('folios',F);f=kk+'-'+String(F[kk]).padStart(5,'0')}repDiag(it,c.dg,f,u,now);MKs('rep',M);return{ok:true,item:it}}
+ if(accion==='refLista'){if(u.rol!=='admin'&&u.rol!=='alm')return{ok:false,error:'Sin acceso al almacén'};const V=MK('alm')||[];return{ok:true,refs:MK('refs')||[],pct:refPctLimpia(MK('refPct')||REF_PCT_DEF),dem:refDemanda(Object.values(MK('rep')||{})),vales:almRecientes(V,Date.now()),sal:almSaldos(V)}}
+ if(accion==='almMov'){const V=MK('alm')||[],now=Date.now(),c=almLimpia(d.v,{u,refs:MK('refs')||[],vales:V,M:MK('rep')||{},hoy:hoyQ(),hs:new Date().toTimeString().slice(0,5),now});if(c.e)return{ok:false,error:c.e};
+  const F=MK('folios')||{},kk=ALM_PREF[c.v.t]+'-CUN';F[kk]=(F[kk]||0)+1;MKs('folios',F);c.v.f=kk+'-'+String(F[kk]).padStart(5,'0');V.push(c.v);MKs('alm',V);return{ok:true,v:c.v,refs:MK('refs')||[],vales:almRecientes(V,now),sal:almSaldos(V)}}
+ if(accion==='almCerrar'){const V=MK('alm')||[],now=Date.now(),v=V.find(x=>x.f===d.folio),c=almCierre(v,d.dev,u,{hoy:hoyQ(),hs:new Date().toTimeString().slice(0,5),now});if(c.e)return{ok:false,error:c.e};
+  if(c.ent){const F=MK('folios')||{};F['RE-CUN']=(F['RE-CUN']||0)+1;MKs('folios',F);c.ent.f='RE-CUN-'+String(F['RE-CUN']).padStart(5,'0');v.cer.re=c.ent.f;V.push(c.ent)}MKs('alm',V);return{ok:true,v,ent:c.ent,refs:MK('refs')||[],vales:almRecientes(V,now),sal:almSaldos(V)}}
+ if(accion==='almAut'||accion==='almAnular'){const V=MK('alm')||[],now=Date.now(),v=V.find(x=>x.f===d.folio),e=accion==='almAut'?almAut(v,!!d.ok,d.mot,u,now):almAnular(V,String(d.folio||''),d.mot,u,now);if(e)return{ok:false,error:e};
+  MKs('alm',V);return{ok:true,v:V.find(x=>x.f===d.folio),refs:MK('refs')||[],vales:almRecientes(V,now),sal:almSaldos(V)}}
+ if(accion==='refGuardar'){const L=MK('refs')||[],e=refAplicar(L,d,u,Date.now());if(e)return{ok:false,error:e};if(d.pct){if(u.rol!=='admin')return{ok:false,error:'Solo el administrador cambia el % de emergencia'};MKs('refPct',refPctLimpia(d.pct))}MKs('refs',L);return{ok:true,refs:L,pct:refPctLimpia(MK('refPct')||REF_PCT_DEF)}}
  if(accion==='setCfg'){if(u.rol!=='admin')return{ok:false,error:'Solo el administrador edita catálogos'};MKs('cfg',d.cfg);return{ok:true,cfg:d.cfg}}
  if(accion==='rutas'){const ced=u.rol==='admin'?d.cedis:u.cedis,out={};for(const[id,r]of Object.entries(R)){if(ced&&r.cedis!==ced)continue;if(d.id?id===d.id:(r.fecha>=d.desde&&r.fecha<=(d.hasta||d.desde)))out[id]=r}return{ok:true,rutas:out}}
  if(accion==='upsert'){const m=d.id.split('_');if(!ok(m[1]))return{ok:false,error:'Sin permiso para este CEDIS'};
   const ks=Object.keys(d.patch);
-  if(u.rol==='op'){if(!R[d.id]&&!(ks.length===1&&ks[0]==='sr'))return{ok:false,error:'Esta unidad aún no tiene OMEs cargadas para la fecha'};if(ks.some(k=>k!=='omes'&&k!=='liq'&&k!=='sr'))return{ok:false,error:'El operador solo puede liquidar'};
+  if(u.rol==='op'){if(!R[d.id]&&!(ks.length===1&&ks[0]==='sr'))return{ok:false,error:'Esta unidad aún no tiene OMEs cargadas para la fecha'};if(ks.some(k=>k!=='omes'&&k!=='liq'&&k!=='sr'))return{ok:false,error:'El operador solo puede liquidar'};const OPF=['estado','motivo','com','hora','fin','llegada','gps','gpsL','fotos','visto','ent','ret','caF','plF'];for(const[oid,po]of Object.entries(d.patch.omes||{})){if(!R[d.id]||!R[d.id].omes||!R[d.id].omes[oid])return{ok:false,error:'OME no encontrada en esta ruta'};const bad=Object.keys(po||{}).find(f=>!OPF.includes(f));if(bad)return{ok:false,error:'El operador no puede cambiar '+bad}}
    const s0=R[d.id]&&R[d.id].sr||{};if(d.patch.sr){if('sal'in d.patch.sr&&s0.sal)return{ok:false,error:'La salida ya estaba registrada'};if('reg'in d.patch.sr&&s0.reg)return{ok:false,error:'El regreso ya estaba registrado'};if('reg'in d.patch.sr&&!s0.sal)return{ok:false,error:'Registra primero la salida del CEDIS'}}}
   if(d.patch.sr)['sal','reg'].forEach(k=>{if(k in d.patch.sr)d.patch.sr[k+'P']={op:'Operador',cap:'Capturista',admin:'Administrador'}[u.rol]});
-  R[d.id]=mezclar(R[d.id]||{fecha:m[0],cedis:m[1],unidad:d.unidad,omes:{},vales:{}},JSON.parse(JSON.stringify(d.patch)));MKs('rutas',R);return{ok:true,ruta:R[d.id]}}
+  R[d.id]=mezclar(R[d.id]||{fecha:m[0],cedis:m[1],unidad:d.unidad,omes:{},vales:{}},JSON.parse(JSON.stringify(d.patch)));MKs('rutas',R);
+  if(d.patch.vales){const M=MK('rep')||{};Object.values(d.patch.vales).forEach(v=>repVale(M,m[1],v,u,ymd(new Date()),Date.now(),CED));MKs('rep',M)}
+  return{ok:true,ruta:R[d.id]}}
  if(accion==='folio'){if(!ok(d.cedis))return{ok:false,error:'Sin permiso para este CEDIS'};const k=d.prefijo+'-'+d.cedis,F=MK('folios')||{};F[k]=(F[k]||0)+1;MKs('folios',F);return{ok:true,folio:k+'-'+String(F[k]).padStart(5,'0')}}
  if(accion==='foto'){const id='m-'+uid();try{localStorage.setItem('liqmock-f-'+id,d.data)}catch(e){return{ok:false,error:'Sin espacio en el navegador para más fotos de prueba'}}return{ok:true,id}}
  if(accion==='verFoto')return{ok:true,data:localStorage.getItem('liqmock-f-'+d.id)};
@@ -348,16 +443,16 @@ $('xCed').value=S.ced;$('cCed').value=S.ced;$('xUni').value=S.uni;$('xFecha').va
 $('xCed').onchange=e=>{S.ced=e.target.value;saveLS();fillLists();S.rutas={};refresh();cargar()};
 $('xUni').onchange=e=>{S.uni=e.target.value.trim();saveLS();S.closeArm=false;if(SES.rol==='op'){S.rutas={};cargar()}refresh()};
 $('xFecha').onchange=e=>{if(!e.target.value)return;S.fecha=e.target.value;S.rutas={};S.uniR=null;refresh();cargar()};
-const ROL={admin:'Administrador',cap:'Capturista',op:'Operador'};
+const ROL={admin:'Administrador',cap:'Capturista',op:'Operador',tec:'Técnico',val:'Validador',alm:'Almacén'};
 function applyRole(){
- const r=SES.rol;$('xRol').textContent=ROL[r]+(r==='admin'?'':' · '+CED[S.ced]);
- $('xCed').disabled=r!=='admin';
- document.querySelectorAll('.st').forEach(b=>b.hidden=r==='op'?b.dataset.v!=='liq':r==='cap'&&b.dataset.v==='cat');
+ const r=SES.rol,rp=r==='tec'||r==='val'||r==='alm',rv=r==='alm'?'alm':'repa';$('xRol').textContent=ROL[r]+(r==='admin'?'':rp?' · '+(SES.nombre||''):' · '+CED[S.ced]);
+ $('xCed').disabled=r!=='admin';document.body.classList.toggle('rp',rp);
+ document.querySelectorAll('.st').forEach(b=>b.hidden=r==='op'?b.dataset.v!=='liq':rp?b.dataset.v!==rv:r==='cap'&&['cat','repa','alm'].includes(b.dataset.v));
  ['pCed','hCed'].forEach(i=>{$(i).disabled=r!=='admin';if(r!=='admin')$(i).value=S.ced});
- go(r==='op'?'liq':r==='cap'&&S.view==='cat'?'carga':S.view);
+ go(r==='op'?'liq':rp?rv:r==='cap'&&['cat','repa','alm'].includes(S.view)?'carga':S.view);
 }
 function go(v){S.view=v;document.querySelectorAll('.st').forEach(b=>{if(b.dataset.v===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
- document.querySelectorAll('main section').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));refresh(true);programar();if(v==='rep')cargarUni()}
+ document.querySelectorAll('main section').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));refresh(true);programar();if(v==='rep')cargarUni();if(v==='repa')cargarRep();if(v==='alm')cargarAlm()}
 document.querySelectorAll('.st').forEach(b=>b.onclick=()=>go(b.dataset.v));
 
 const fmtT=t=>{try{return new Date(t).toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:TZ[S.ced]||'America/Cancun'})}catch(e){const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())}};
@@ -380,13 +475,16 @@ function alertNew(r){if(SES.rol!=='op')return;const nv=omesOf(r).filter(o=>o.enR
 const ctxTxt=r=>`${CED[S.ced]} · Unidad ${S.uni||'sin indicar'}${placas(S.uni)?' ('+placas(S.uni)+')':''} · ${dmy(S.fecha)}${r&&r.operador?' · '+r.operador:''}`;
 function refresh(force){
  const r=cur();alertNew(r);
- ['cargaInfo','salInfo','liqInfo','entInfo','cancInfo'].forEach(i=>$(i).textContent=ctxTxt(r));
+ ['cargaInfo','salInfo','liqInfo','entInfo','cancInfo','cierreInfo'].forEach(i=>$(i).textContent=ctxTxt(r));
  if(S.view==='carga')rCarga(r);
  if(S.view==='canc')rCanc(r);
  if(S.view==='salida'){rCand('S',r);rVales('S',r)}
  if(S.view==='entrada'){rCand('E',r);rVales('E',r)}
  if(S.view==='rep')rRep();
+ if(S.view==='cierre'){const a=document.activeElement;if(force||!(a&&a.closest&&a.closest('#v-cierre')))rCierre(r)}
  if(S.view==='liq'){rSr(r);const a=document.activeElement;if(!force&&a&&a.closest&&a.closest('#liqList')){S.liqDirty=true}else rLiq(r);rLiqClose(r)}
+ if(S.view==='repa')rRepa(force);
+ if(S.view==='alm')rAlm(force);
 }
 
 /* carga */
@@ -443,8 +541,10 @@ const MF=[['cant','Cantidad','1'],['tipo','Tipo de equipo',''],['modelo','Modelo
 ['S','E'].forEach(t=>{$(t+'Man').innerHTML=MF.map(([k,l,d])=>k==='tipo'?`<label>${l}<select id="${t}m_tipo" class="selTipo"></select></label><label class="otro" hidden>¿Qué equipo o refacción?<input id="${t}m_otro" placeholder="Ej. Compresor, parrillas, lámpara"></label>`:`<label>${l}<input id="${t}m_${k}" value="${d}"${k==='cant'?' type="number" min="1" inputmode="numeric"':''}></label>`).join('');const s=$(t+'m_tipo');s.innerHTML=optTipos();s.onchange=()=>{s.parentElement.nextElementSibling.hidden=s.value!=='Otro'}});
 const item=(e,o,mov)=>({cant:e&&e.cant||1,tipo:e&&e.tipo||'',modelo:e&&e.modelo||'',marca:e&&e.marca||'',eco:e&&e.eco||'',serie:e&&e.serie||'',ome:o.ome||'',nud:o.nud||'',cli:o.cli||'',mov});
 const candS=r=>omesOf(r).filter(o=>ENT.includes(o.tipo)&&o.ent&&!o.vs);
-const candE=r=>omesOf(r).filter(o=>!o.ve&&((o.estado==='Realizado'&&RECOGE.includes(o.tipo)&&o.rec)||(o.estado==='No realizado'&&ENT.includes(o.tipo)&&o.ent)));
-const itemOf=(t,o)=>t==='S'?item(o.ent,o,o.tipo):o.estado==='Realizado'?item(o.rec,o,o.tipo):item(o.ent,o,'Regreso: '+(o.motivo||'visita en falso'));
+const candE=r=>omesOf(r).filter(o=>!o.ve&&((o.estado==='Realizado'&&RECOGE.includes(o.tipo)&&o.rec&&!(o.cu&&o.cu.nl))||(o.estado==='No realizado'&&ENT.includes(o.tipo)&&o.ent)));
+/* equipo recogido real: si el instalador capturó Eco o serie, se usa completo lo que leyó de la placa (no se mezcla con la OME) */
+const recog=o=>{const t=o.ret||{},r=Object.assign({},o.rec||{});return (t.eco||t.serie)?Object.assign(r,{modelo:t.modelo||r.modelo||'',eco:t.eco||'',serie:t.serie||''}):r};
+const itemOf=(t,o)=>t==='S'?item(o.ent,o,o.tipo):o.estado==='Realizado'?item(recog(o),o,o.tipo):item(o.ent,o,'Regreso: '+(o.motivo||'visita en falso'));
 function rCand(t,r){
  const box=$(t+'Cand');const prev=new Set([...box.querySelectorAll('input:not(:checked)')].map(i=>i.value));
  const cs=t==='S'?candS(r):candE(r);
@@ -485,7 +585,7 @@ function rVales(t,r){
 }
 
 /* liquidación */
-const okFields=o=>(o.ent&&ENT.includes(o.tipo)?`<div class="g"><label>Eco entregado<input data-f="ent.eco" value="${esc(o.ent.eco)}"></label><label>Serie entregada<input data-f="ent.serie" value="${esc(o.ent.serie)}"></label></div>`:'')+(o.rec&&RECOGE.includes(o.tipo)?`<div class="g" style="margin-top:8px"><label>Modelo recogido<input data-f="rec.modelo" value="${esc(o.rec.modelo)}"></label><label>Eco recogido<input data-f="rec.eco" value="${esc(o.rec.eco)}"></label><label>Serie recogida<input data-f="rec.serie" value="${esc(o.rec.serie)}"></label></div>`:'')+`<label style="margin-top:8px">Comentario<input data-f="com" value="${esc(o.estado==='Realizado'?o.com:'')}"></label>`;
+const okFields=o=>(o.ent&&ENT.includes(o.tipo)?`<div class="g"><label>Eco entregado<input data-f="ent.eco" value="${esc(o.ent.eco)}"></label><label>Serie entregada<input data-f="ent.serie" value="${esc(o.ent.serie)}"></label></div>`:'')+(o.rec&&RECOGE.includes(o.tipo)?`<p class="muted" style="margin:8px 0 0">Lee la placa del equipo que vas a subir a la unidad y captúrala tal como viene.</p><div class="g" style="margin-top:6px"><label>Modelo recogido<input data-f="ret.modelo" value="${esc((o.ret||{}).modelo)}"></label><label>Eco recogido (de la placa)<input data-f="ret.eco" value="${esc((o.ret||{}).eco)}"></label><label>Serie recogida (de la placa)<input data-f="ret.serie" value="${esc((o.ret||{}).serie)}"></label></div>`:'')+(CANC.includes(o.tipo)?`<div class="ev"><label>Foto de la placa del activo en el sitio del cliente, antes de subirlo (obligatoria)<input type="file" accept="image/*" capture="environment" data-f="fotoPl"></label><div class="ph" data-ph="plF">${imgs(o.plF)}</div></div>`:'')+`<label style="margin-top:8px">Comentario<input data-f="com" value="${esc(o.estado==='Realizado'?o.com:'')}"></label>`;
 function rLiq(r){
  S.liqDirty=false;const os=omesOf(r);
  const nv=os.filter(o=>o.enRuta&&!o.visto);$('liqNew').hidden=!nv.length;
@@ -495,26 +595,26 @@ function rLiq(r){
  $('liqList').innerHTML=os.length?os.map(o=>{const est=o.estado==='Realizado'?'ok':o.estado==='No realizado'?'no':'';return `<article class="card" data-id="${esc(o.id)}" data-est="${est}"${o.enRuta&&!o.visto?' data-new':''}>
 <div class="ch"><b>OME ${esc(o.ome)}</b><span class="tag t-${esc(o.tipo)}">${esc(o.tipo)}</span>${o.enRuta?'<span class="tag" style="background:var(--red)">'+(o.visto?'Agregada en ruta':'NUEVA')+'</span>':''}<span class="${o.estado==='No realizado'?'e-No':'e-'+esc(o.estado||'Pendiente')}">${esc(o.estado||'Pendiente')}${o.hora?' · '+esc(o.hora):''}</span></div>
 <p><b>${esc(o.cli)}</b>${o.nud?' · NUD '+esc(o.nud):''}<br><span class="muted">${esc(o.dir)}</span></p>
-${o.ent?'<p class="muted">Entregar: '+esc(eqTxt(o.ent))+'</p>':''}${o.rec?'<p class="muted">'+(o.tipo==='Preventivo'?'Equipo: ':'Recoger: ')+esc(eqTxt(o.rec))+'</p>':''}
+${o.ent?'<p class="muted">Entregar: '+esc(eqTxt(o.ent))+'</p>':''}${o.rec?'<p class="muted">'+(o.tipo==='Preventivo'?'Equipo: ':'Recoger: ')+esc(eqTxt(o.rec))+'</p>':''}${CANC.includes(o.tipo)?'<p class="muted">Hoja de cancelación: <b>'+(o.ca?esc(o.ca.folio):'sin folio, pídela al analista')+'</b> · dos tantos firmados por ti y por el cliente, se haga o no el retiro</p>':''}
 ${o.llegada||o.fin?'<div class="tm">'+(o.llegada?'Llegó '+fmtT(o.llegada):'')+(o.fin?' · Terminó '+fmtT(o.fin):'')+(o.gps?' · '+mapA(o.gps):'')+'</div>':''}
 ${o.enRuta&&!o.visto?'<button type="button" data-a="vis">Enterado</button>':''}
 ${!o.llegada&&(o.estado||'Pendiente')==='Pendiente'?'<button type="button" data-a="arr">Llegué al cliente</button>':''}
 <div class="btns"><button type="button" data-a="ok">Realizado</button><button type="button" data-a="no">No realizado</button></div>
 <div class="okf">${okFields(o)}</div>
 <div class="nof"><label>Motivo (visita en falso)<select data-f="motivo"><option value="">Selecciona el motivo</option>${(o.motivo&&!MOT.includes(o.motivo)?[o.motivo]:[]).concat(MOT).map(m=>`<option${o.motivo===m?' selected':''}>${esc(m)}</option>`).join('')}</select></label><label style="margin-top:8px">¿Por qué no se realizó? (obligatorio, va en la hoja de liquidación)<input data-f="ncom" value="${esc(o.estado==='No realizado'?o.com:'')}" placeholder="Ej. Cortina cerrada, vecino dice que abre a las 4 pm"></label></div>
-<div class="ev"><label>Fotos de evidencia (obligatorias)<input type="file" accept="image/*" capture="environment" multiple data-f="foto"></label><div class="ph">${imgs(o.fotos)}</div></div>
+<div class="ev"><label>Fotos de evidencia (obligatorias)<input type="file" accept="image/*" capture="environment" multiple data-f="foto"></label><div class="ph" data-ph="fotos">${imgs(o.fotos)}</div></div>${CANC.includes(o.tipo)?`<div class="ev"><label>Foto de la hoja de cancelación firmada por ti y por el cliente (obligatoria)<input type="file" accept="image/*" capture="environment" data-f="fotoCa"></label><div class="ph" data-ph="caF">${imgs(o.caF)}</div></div>`:''}
 <button type="button" data-a="save">Guardar</button>${(o.estado==='Realizado'||o.estado==='No realizado')&&(o.fotos||[]).length?'<button type="button" data-a="wa" class="wa">'+(o.estado==='No realizado'?'Enviar evidencia de visita en falso por WhatsApp':'Enviar reporte por WhatsApp')+'</button>':''}</article>`}).join(''):`<div class="empty">${S.uni?'No hay OMEs asignadas a esta unidad en la fecha.':'Indica tu unidad arriba.'}</div>`;
  for(const[id,d]of Object.entries(S.draft)){const c=$('liqList').querySelector('.card[data-id="'+CSS.escape(id)+'"]');if(!c)continue;if(d.est)c.dataset.est=d.est;
   for(const[f,v]of Object.entries(d)){if(f==='est')continue;const i=c.querySelector('[data-f="'+f+'"]');if(i)i.value=v}}
 }
-$('liqList').addEventListener('input',e=>{const f=e.target.dataset.f;if(!f||f==='foto')return;const id=e.target.closest('.card').dataset.id;(S.draft[id]||(S.draft[id]={}))[f]=e.target.value});
+$('liqList').addEventListener('input',e=>{const f=e.target.dataset.f;if(!f||f.startsWith('foto'))return;const id=e.target.closest('.card').dataset.id;(S.draft[id]||(S.draft[id]={}))[f]=e.target.value});
 $('liqList').addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(S.liqDirty&&!(a&&a.closest&&a.closest('#liqList')))rLiq(cur())},50));
 $('liqList').addEventListener('change',async e=>{
- if(e.target.dataset.f!=='foto')return;const card=e.target.closest('.card'),id=card.dataset.id,files=[...e.target.files];if(!files.length)return;
- const o=(cur().omes||{})[id]||{},lab='OME '+(o.ome||'')+' · '+dmy(S.fecha)+' '+hm()+' · Unidad '+S.uni;
+ const FF={foto:'fotos',fotoCa:'caF',fotoPl:'plF'},FL={foto:'',fotoCa:'CANCELACIÓN · ',fotoPl:'PLACA · '},ff=e.target.dataset.f,fld=FF[ff];if(!fld)return;const card=e.target.closest('.card'),id=card.dataset.id,files=[...e.target.files];if(!files.length)return;
+ const o=(cur().omes||{})[id]||{},lab=FL[ff]+'OME '+(o.ome||'')+' · '+dmy(S.fecha)+' '+hm()+' · Unidad '+S.uni;
  toast('Subiendo '+files.length+' foto(s)…');
- try{const ids=[];for(const f of files)ids.push(await upPhoto(f,lab));const now=((cur().omes||{})[id]||{}).fotos||[];await upd({omes:{[id]:{fotos:now.concat(ids)}}});
-  card.querySelector('.ph').insertAdjacentHTML('beforeend',imgs(ids));e.target.value='';toast('Evidencia guardada')}catch(x){toast('No se pudo subir la foto: '+(x.message||x.code||''))}
+ try{const ids=[];for(const f of files)ids.push(await upPhoto(f,lab));const now=((cur().omes||{})[id]||{})[fld]||[];await upd({omes:{[id]:{[fld]:now.concat(ids)}}});
+  card.querySelector('.ph[data-ph="'+fld+'"]').insertAdjacentHTML('beforeend',imgs(ids));e.target.value='';toast('Evidencia guardada')}catch(x){toast('No se pudo subir la foto: '+(x.message||x.code||''))}
 });
 $('liqList').onclick=async e=>{
  const a=e.target.dataset.a;if(!a)return;const card=e.target.closest('.card'),id=card.dataset.id;
@@ -525,12 +625,17 @@ $('liqList').onclick=async e=>{
  const est=card.dataset.est;if(!est)return toast('Marca Realizado o No realizado');
  const g=f=>{const i=card.querySelector(`[data-f="${f}"]`);return i?i.value.trim():undefined};
  const p={estado:est==='ok'?'Realizado':'No realizado',hora:hm()};
- if(est==='ok'){p.motivo='';p.com=g('com')||'';const ent={},rec={};['eco','serie'].forEach(k=>{const v=g('ent.'+k);if(v!==undefined)ent[k]=v});['modelo','eco','serie'].forEach(k=>{const v=g('rec.'+k);if(v!==undefined)rec[k]=v});if(Object.keys(ent).length)p.ent=ent;if(Object.keys(rec).length)p.rec=rec}
+ if(est==='ok'){p.motivo='';p.com=g('com')||'';const ent={},ret={};['eco','serie'].forEach(k=>{const v=g('ent.'+k);if(v!==undefined)ent[k]=v});['modelo','eco','serie'].forEach(k=>{const v=g('ret.'+k);if(v!==undefined)ret[k]=v});if(Object.keys(ent).length)p.ent=ent;if(Object.keys(ret).length)p.ret=ret}
  else{p.motivo=g('motivo');p.com=g('ncom')||'';
   if(!p.motivo)return toast('Selecciona el motivo de la visita en falso');
   if(p.com.length<4)return toast('Escribe por qué no se realizó (es obligatorio)')}
  const o0=(cur().omes||{})[id]||{};
  if(!(o0.fotos||[]).length)return toast('Agrega al menos una foto de evidencia');
+ if(CANC.includes(o0.tipo)){
+  if(est==='ok'){if(!(p.ret&&(p.ret.eco||p.ret.serie)))return toast('Captura el No. Eco o la serie del equipo que recoges, leídos de la placa');
+   if(!(o0.plF||[]).length)return toast('Toma la foto de la placa del equipo en el sitio del cliente');
+   if(!(o0.caF||[]).length)return toast('Toma la foto de la hoja de cancelación firmada por ti y por el cliente')}
+  else if(p.motivo!=='Cliente cerrado'&&!(o0.caF||[]).length)return toast('Toma la foto de la hoja de cancelación firmada por ti y por el cliente, aunque no se haya realizado')}
  e.target.disabled=true;
  p.fin=Date.now();if(!o0.llegada)p.llegada=p.fin;const gp=await geo();if(gp)p.gps=gp;
  try{await upd({omes:{[id]:p}});delete S.draft[id];S.closeArm=false;toast('Guardado');document.activeElement&&document.activeElement.blur();rLiq(cur())}catch(x){err(x)}finally{e.target.disabled=false}
@@ -558,7 +663,7 @@ $('liqWa').onclick=()=>{const r=cur(),os=omesOf(r);if(!os.length)return toast('N
 /* WhatsApp: abre el menú de compartir del celular (eliges el grupo de movimientos); con fotos si el celular lo permite */
 function waTxt(r,o){return[(o.estado==='Realizado'?'✅':'❌')+' OME '+(o.ome||'')+' · '+o.tipo+' · '+(o.estado==='No realizado'?'VISITA EN FALSO (NO REALIZADO)':String(o.estado||'').toUpperCase()),
  'Cliente: '+(o.cli||'')+(o.nud?' (NUD '+o.nud+')':''),o.dir?'Dirección: '+o.dir:'','CEDIS '+(CED[r.cedis]||r.cedis)+' · Unidad '+r.unidad+(r.operador?' · '+r.operador:''),
- o.ent&&ENT.includes(o.tipo)&&o.estado==='Realizado'?'Entregó: '+eqTxt(o.ent):'',o.rec&&RECOGE.includes(o.tipo)&&o.estado==='Realizado'?'Recogió: '+eqTxt(o.rec):'',
+ o.ent&&ENT.includes(o.tipo)&&o.estado==='Realizado'?'Entregó: '+eqTxt(o.ent):'',o.rec&&RECOGE.includes(o.tipo)&&o.estado==='Realizado'?'Recogió: '+eqTxt(recog(o)):'',
  o.estado==='No realizado'?'Motivo: '+(o.motivo||'')+(o.com?' — '+o.com:''):(o.com?'Comentario: '+o.com:''),
  (o.llegada?'Llegó '+fmtT(o.llegada):'')+(o.fin?' · Terminó '+fmtT(o.fin):''),o.gps?'Ubicación: https://maps.google.com/?q='+o.gps.lat+','+o.gps.lng:''].filter(Boolean).join('\n')}
 async function compartir(txt,fids){
@@ -597,6 +702,133 @@ $('cancAll').onclick=async()=>{
   run(()=>pdfCanc(nr,lista),'Cancelaciones '+S.uni+' '+S.fecha)}catch(e){err(e)}finally{b.disabled=false}
 };
 $('cancPrint').onclick=()=>{const r=cur(),l=cancOs(r).filter(o=>o.ca);if(!l.length)return toast('Aún no hay vales generados');run(()=>pdfCanc(r,l),'Cancelaciones '+S.uni+' '+S.fecha)};
+
+/* cierre de ruta: cuadre de retiros contra la hoja de cancelación y el equipo físico */
+const INC_CU={'1':'Error de captura del instalador','2':'Llegó otro equipo distinto al de la OME','3':'Equipo sin placa o placa ilegible','4':'Cancelación firmada pero el equipo no llegó','5':'Llegó equipo sin OME','6':'Equipo en otras condiciones','7':'Falta la copia GEPP de la cancelación firmada','8':'Visita en falso por verificar'};
+const GRAVE=['4'],CON_FOTO=['1','2','3','6'];
+const NID=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+const tieneId=e=>!!e&&!!(NID(e.eco)||NID(e.serie));
+const mismo=(a,b)=>!!a&&!!b&&((!!NID(a.eco)&&NID(a.eco)===NID(b.eco))||(!!NID(a.serie)&&NID(a.serie)===NID(b.serie)));
+const cuOs=r=>omesOf(r).filter(o=>RECOGE.includes(o.tipo));
+const sitio=o=>o.llegada&&o.fin?(o.fin-o.llegada)/60000:null;
+function cuAlertas(o){const a=[],m=sitio(o),cn=CANC.includes(o.tipo);
+ if(o.estado==='Realizado'){if(cn&&!(o.caF||[]).length)a.push('Sin foto de la cancelación firmada');if(cn&&!(o.plF||[]).length)a.push('Sin foto de la placa en el sitio');if(tieneId(o.rec)&&tieneId(o.ret)&&!mismo(o.rec,o.ret))a.push('Lo que capturó el instalador no coincide con la OME')}
+ if(o.estado==='No realizado'){if(m!=null&&m>=15)a.push('Estuvo '+Math.round(m)+' min en el sitio y lo reportó como no realizado');if(o.motivo==='Cliente cerrado')a.push('Cliente cerrado: no hay firma del cliente, confirmar con él');if(cn&&o.motivo!=='Cliente cerrado'&&!(o.caF||[]).length)a.push('Sin foto de la cancelación firmada')}
+ return a}
+function cuAuto(o,c){c=c||{};const out=[];
+ if(o.estado==='No realizado'){if(cuAlertas(o).length&&!c.ver)out.push('8');return out}
+ if(o.estado!=='Realizado')return out;
+ if(c.nl){out.push('4');if(CANC.includes(o.tipo)&&!c.ca)out.push('7');return out}
+ const fis={eco:c.eco,serie:c.serie};
+ if(!tieneId(fis)){if(c.sp)out.push('3')}
+ else{const ref=tieneId(o.rec)?o.rec:o.ret;
+  if(tieneId(ref)&&!mismo(fis,ref))out.push('2');
+  else if(tieneId(o.rec)&&tieneId(o.ret)&&!mismo(o.rec,o.ret))out.push('1')}
+ if(c.cond==='otras')out.push('6');
+ if(CANC.includes(o.tipo)&&!c.ca)out.push('7');
+ return out}
+const cuIncs=o=>{const c=o.cu||{};return c.inc?[c.inc]:cuAuto(o,c)};
+function cuEst(o){const c=o.cu||{};
+ if(!o.estado||o.estado==='Pendiente')return{k:'pend',t:'Sin liquidar'};
+ if(o.estado==='Realizado'&&!c.ts)return{k:'pend',t:'Falta revisar el equipo físico'};
+ const inc=cuIncs(o);
+ if(!inc.length)return o.estado==='Realizado'?{k:'ok',t:'Cuadra'}:{k:'na',t:'Visita en falso: no se espera equipo'};
+ const t=inc.map(i=>i+'. '+INC_CU[i]).join(' · ');
+ if(c.cerr)return{k:'ok',t:'Resuelta: '+t};
+ return{k:inc.some(i=>GRAVE.includes(i))?'grave':'inc',t,inc}}
+const valC=(card,k)=>{const i=card.querySelector('[data-c="'+k+'"]');return !i?undefined:i.type==='checkbox'?i.checked:i.value.trim()};
+function cuCard(o){const c=Object.assign({},o.cu||{},S.cuDraft[o.id]||{}),e=cuEst(o),al=cuAlertas(o),m=sitio(o),real=o.estado==='Realizado',adm=SES.rol==='admin';
+ const ck=(k,t)=>`<label class="chk"><input type="checkbox" data-c="${k}"${c[k]?' checked':''}><span>${t}</span></label>`;
+ const fs=[].concat(o.caF||[],o.plF||[],o.fotos||[]);
+ return `<article class="card" data-cu="${esc(o.id)}" data-k="${e.k}">
+<div class="ch"><b>OME ${esc(o.ome)}</b><span class="tag t-${esc(o.tipo)}">${esc(o.tipo)}</span><span class="${o.estado==='No realizado'?'e-No':'e-'+esc(o.estado||'Pendiente')}">${esc(o.estado||'Pendiente')}</span>${o.ca?'<span class="tag" style="background:#9c27b0">'+esc(o.ca.folio)+'</span>':''}</div>
+<p><b>${esc(o.cli)}</b>${o.nud?' · NUD '+esc(o.nud):''}</p>
+<p class="muted">OME / hoja de cancelación: ${esc(eqTxt(o.rec))||'sin datos del equipo'}<br>Capturó el instalador: ${esc(eqTxt(o.ret))||'—'}${m!=null?'<br>Tiempo en el sitio: '+dur(m):''}${o.estado==='No realizado'?'<br>Motivo: '+esc(o.motivo||'')+(o.com?' — '+esc(o.com):''):''}</p>
+${fs.length?'<div class="ph">'+imgs(fs)+'</div>':''}
+${al.length?'<ul class="al">'+al.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':''}
+<p class="cu-${e.k}" style="margin-top:8px"><b>${esc(e.t)}</b></p>
+${real?ck('ca','Recibí la copia GEPP de la hoja de cancelación firmada por los dos')+`<div class="g" style="margin-top:6px"><label>No. Eco en la placa (físico)<input data-c="eco" value="${esc(c.eco)}"></label><label>Serie en la placa (físico)<input data-c="serie" value="${esc(c.serie)}"></label><label>Condición del equipo<select data-c="cond"><option value="">Igual a la hoja de cancelación</option><option value="otras"${c.cond==='otras'?' selected':''}>Llega en otras condiciones</option></select></label></div>`+ck('sp','El equipo no tiene placa o es ilegible')+ck('nl','<b>El equipo NO llegó en la unidad</b>'):''}
+${o.estado==='No realizado'&&al.length?ck('ver','Ya verifiqué con el cliente o con otra brigada')+(o.ca&&o.ca.tel?'<button type="button" class="sm wa" data-cua="wa">Confirmar con el cliente por WhatsApp</button>':''):''}
+${o.estado&&o.estado!=='Pendiente'?`<label style="margin-top:8px">Incidencia<select data-c="inc"><option value="">Automática</option>${Object.entries(INC_CU).map(([k,t])=>`<option value="${k}"${c.inc===k?' selected':''}>${k}. ${esc(t)}</option>`).join('')}</select></label>
+<label style="margin-top:8px">Nota (qué se hizo, dónde quedó el equipo)<input data-c="nota" value="${esc(c.nota)}"></label>
+<div class="ev"><label>Foto de la placa en el CEDIS (obligatoria si va a cuarentena)<input type="file" accept="image/*" capture="environment" data-c="foto"></label><div class="ph" data-ph="cu">${imgs((o.cu||{}).fotos)}</div></div>
+<button type="button" data-cua="save">Guardar revisión</button>`:''}
+${e.inc&&adm&&!(o.cu||{}).cerr?`<label style="margin-top:8px">Resolución (Adrián)<input data-c="res" value="${esc(c.res)}"></label><button type="button" class="sec sm" style="margin-top:8px" data-cua="res">Marcar incidencia como resuelta</button>`:''}
+${(o.cu||{}).cerr?'<p class="muted">Resuelta: '+esc((o.cu||{}).res||'')+'</p>':''}
+</article>`}
+function cuResumen(r){const L=cuOs(r).map(o=>({o,e:cuEst(o)})),ex=Object.entries((r&&r.cuadre||{}).ex||{}).map(([id,x])=>Object.assign({id},x)).filter(x=>!x.del);
+ const n=k=>L.filter(x=>x.e.k===k).length,exA=ex.filter(x=>!x.cerr).length;
+ const grave=n('grave'),inc=n('inc')+exA;
+ return{L,ex,pend:n('pend'),ok:n('ok'),na:n('na'),grave,inc,estado:grave?'No cuadra':inc?'Cuadra con incidencia':'Cuadra'}}
+function rCierre(r){
+ if(!S.uni){$('cuKpi').innerHTML='';$('cuList').innerHTML='<div class="empty">Indica la unidad arriba.</div>';$('cxList').innerHTML='';$('cuState').textContent='';return}
+ const R=cuResumen(r);
+ $('cuKpi').innerHTML=`<div><b>${R.L.length}</b>Retiros / reemplazos</div><div><b>${R.ok}</b>Cuadran</div><div><b>${R.inc}</b>Con incidencia</div><div><b>${R.grave}</b>Graves</div><div><b>${R.pend}</b>Por revisar</div>`;
+ $('cuList').innerHTML=R.L.length?R.L.map(x=>cuCard(x.o)).join(''):'<div class="empty">Esta unidad no tiene retiros ni reemplazos en la fecha.</div>';
+ const adm=SES.rol==='admin';
+ $('cxList').innerHTML=R.ex.length?'<div class="scroll"><table><thead><tr><th>Equipo</th><th>Nota</th><th>Estado</th></tr></thead><tbody>'+R.ex.map(x=>`<tr><td>${esc([x.tipo,x.eco&&'Eco '+x.eco,x.serie&&'Serie '+x.serie].filter(Boolean).join(' · '))}</td><td>${esc(x.nota)}</td><td>${x.cerr?'Resuelta: '+esc(x.res||''):'<b class="cu-inc">En cuarentena</b>'+(adm?` <button class="sec sm" type="button" data-cx="${esc(x.id)}">Resolver</button>`:'')}</td></tr>`).join('')+'</tbody></table></div>':'';
+ const C=r&&r.cuadre||{};
+ $('cuFirma').checked=!!C.firma;
+ $('cuState').textContent=C.ts?`Cuadre cerrado a las ${C.hora}: ${C.estado}${C.estado!==R.estado?' (hoy está en: '+R.estado+')':''}.`:(r&&r.liq?'Liquidación '+r.liq.folio+' cerrada. ':'La liquidación aún no está cerrada. ')+'Estado actual: '+R.estado+'.';
+}
+$('cuList').addEventListener('input',e=>{const k=e.target.dataset.c;if(!k||k==='foto')return;const id=e.target.closest('.card').dataset.cu;(S.cuDraft[id]||(S.cuDraft[id]={}))[k]=e.target.type==='checkbox'?e.target.checked:e.target.value});
+$('cuList').addEventListener('change',async e=>{
+ const k=e.target.dataset.c;if(!k)return;const card=e.target.closest('.card'),id=card.dataset.cu;
+ if(k!=='foto'){(S.cuDraft[id]||(S.cuDraft[id]={}))[k]=e.target.type==='checkbox'?e.target.checked:e.target.value;return}
+ const files=[...e.target.files];if(!files.length)return;const o=(cur().omes||{})[id]||{};
+ toast('Subiendo foto…');
+ try{const ids=[];for(const f of files)ids.push(await upPhoto(f,'CEDIS · OME '+(o.ome||'')+' · '+dmy(S.fecha)+' '+hm()+' · Unidad '+S.uni));
+  const now=((cur().omes||{})[id]||{}).cu||{};await upd({omes:{[id]:{cu:{fotos:(now.fotos||[]).concat(ids)}}}});
+  card.querySelector('.ph[data-ph="cu"]').insertAdjacentHTML('beforeend',imgs(ids));e.target.value='';toast('Foto guardada')}catch(x){toast('No se pudo subir la foto: '+(x.message||x.code||''))}
+});
+$('cuList').onclick=async e=>{
+ const a=e.target.dataset.cua;if(!a)return;const card=e.target.closest('.card'),id=card.dataset.cu,r=cur(),o=Object.assign({id},(r.omes||{})[id]);
+ if(a==='wa'){let t=String(o.ca&&o.ca.tel||'').replace(/\D/g,'');if(t.length===10)t='52'+t;
+  const m='Buen día, le escribimos de '+razon()+' ('+(CED[r.cedis]||r.cedis)+'). Registramos hoy la visita para retirar su equipo '+eqTxt(o.rec)+' (OME '+(o.ome||'')+') como NO REALIZADA, motivo: '+(o.motivo||'')+'. Si no es correcto, o si el equipo ya se lo llevaron, por favor respóndanos este mensaje. Gracias.';
+  return window.open('https://wa.me/'+t+'?text='+encodeURIComponent(m),'_blank','noopener')}
+ if(a==='res'){if(SES.rol!=='admin')return;const res=valC(card,'res');if(!res||res.length<4)return toast('Escribe cómo se resolvió');
+  e.target.disabled=true;try{await upd({omes:{[id]:{cu:{cerr:true,res,resT:Date.now()}}}});toast('Incidencia resuelta');rCierre(cur())}catch(x){err(x)}finally{e.target.disabled=false}return}
+ if(a!=='save')return;
+ const cu={};['ca','eco','serie','cond','sp','nl','ver','inc','nota'].forEach(k=>{const v=valC(card,k);if(v!==undefined)cu[k]=v});
+ if(o.estado==='Realizado'&&!cu.nl&&!cu.sp&&!cu.eco&&!cu.serie)return toast('Captura el Eco o la serie leídos de la placa, o marca si no llegó o no tiene placa');
+ const inc=cu.inc?[cu.inc]:cuAuto(o,cu),fotos=(o.cu||{}).fotos||[];
+ if(inc.some(i=>CON_FOTO.includes(i))&&!fotos.length)return toast('Toma la foto de la placa en el CEDIS: el equipo va a cuarentena');
+ if(inc.length&&!(cu.nota&&cu.nota.length>=4))return toast('Escribe en la nota qué pasó y dónde quedó el equipo');
+ cu.ts=Date.now();cu.por=ROL[SES.rol];cu.cerr=false;
+ e.target.disabled=true;
+ try{await upd({omes:{[id]:{cu}}});delete S.cuDraft[id];toast(inc.some(i=>GRAVE.includes(i))?'ALERTA: avisa a Adrián ahora mismo. La brigada no se retira.':inc.length?'Guardado con incidencia: el equipo va a cuarentena':'Cuadra');rCierre(cur())}catch(x){err(x)}finally{e.target.disabled=false}
+};
+$('cxAdd').onclick=async()=>{
+ if(!S.uni)return toast('Indica la unidad');const x={tipo:val('cxTipo'),eco:val('cxEco'),serie:val('cxSerie'),nota:val('cxNota'),ts:Date.now(),por:ROL[SES.rol]};
+ if(!x.eco&&!x.serie&&!x.nota)return toast('Captura el Eco, la serie o una nota del equipo');
+ try{await upd({cuadre:{ex:{[uid()]:x}}});['cxTipo','cxEco','cxSerie','cxNota'].forEach(i=>$(i).value='');toast('Registrado en cuarentena');rCierre(cur())}catch(e){err(e)}
+};
+$('cxList').onclick=async e=>{const id=e.target.dataset.cx;if(!id||SES.rol!=='admin')return;const res=prompt('¿Cómo se resolvió?');if(!res)return;
+ try{await upd({cuadre:{ex:{[id]:{cerr:true,res,resT:Date.now()}}}});toast('Resuelta');rCierre(cur())}catch(x){err(x)}};
+$('cuClose').onclick=async()=>{
+ const r=cur();if(!r)return toast('No hay ruta para esta unidad y fecha');if(!r.liq)return toast('Primero el instalador debe cerrar su liquidación');
+ if(!$('cuFirma').checked)return toast('Confirma que la brigada firmó la liquidación y entregó las cancelaciones');
+ const R=cuResumen(r);if(R.pend)return toast('Faltan '+R.pend+' retiro(s) por revisar o sin liquidar');
+ const b=$('cuClose');b.disabled=true;
+ try{await upd({cuadre:{estado:R.estado,hora:hm(),ts:Date.now(),por:ROL[SES.rol],firma:true,grave:R.grave,inc:R.inc}});
+  toast(R.grave?'NO CUADRA: avisa a Adrián ahora mismo':R.inc?'Cuadre cerrado con incidencias: avisa a Adrián hoy':'Cuadre cerrado: todo cuadra');rCierre(cur())}catch(e){err(e)}finally{b.disabled=false}
+};
+$('cuWa').onclick=()=>{const r=cur();if(!r)return toast('No hay ruta');const R=cuResumen(r);
+ const lin=R.L.filter(x=>['inc','grave'].includes(x.e.k)).map(x=>(x.e.k==='grave'?'🚨':'⚠️')+' OME '+(x.o.ome||'')+' · '+(x.o.cli||'')+' · '+x.e.t+((x.o.cu||{}).nota?' — '+x.o.cu.nota:''));
+ const exl=R.ex.filter(x=>!x.cerr).map(x=>'⚠️ Equipo sin OME: '+[x.tipo,x.eco&&'Eco '+x.eco,x.serie&&'Serie '+x.serie].filter(Boolean).join(' · ')+(x.nota?' — '+x.nota:''));
+ compartir(['🔎 Cierre de ruta · '+(CED[r.cedis]||r.cedis)+' · Unidad '+r.unidad+' · '+dmy(r.fecha),r.operador?'Instalador: '+r.operador:'',
+  'Estado: '+R.estado.toUpperCase(),'Retiros/reemplazos '+R.L.length+' · Cuadran '+R.ok+' · Con incidencia '+R.inc+' · Graves '+R.grave+(R.pend?' · Por revisar '+R.pend:''),
+  ...lin,...exl,r.liq?'Liquidación '+r.liq.folio:''].filter(Boolean).join('\n'),[])};
+$('cuOpen').onclick=async()=>{const b=$('cuOpen');b.disabled=true;$('cuAbiertas').innerHTML='<p class="muted">Consultando…</p>';
+ try{const d=pd(S.fecha);d.setDate(d.getDate()-30);const j=await api('rutas',{desde:ymd(d),hasta:S.fecha,cedis:SES.rol==='admin'?'':S.ced});
+  const ab=[],porOp={};
+  Object.values(j.rutas||{}).forEach(r=>{const op=r.operador||'(sin instalador)';
+   cuOs(r).forEach(o=>{const inc=(o.estado==='Realizado'&&!(o.cu||{}).ts)?[]:cuIncs(o);if(!inc.length)return;porOp[op]=(porOp[op]||0)+inc.length;const e=cuEst(o);if(e.k==='inc'||e.k==='grave')ab.push({r,o,e})});
+   Object.values((r.cuadre||{}).ex||{}).forEach(x=>{if(x.del)return;porOp[op]=(porOp[op]||0)+1;if(!x.cerr)ab.push({r,o:{ome:'(sin OME)',cli:[x.tipo,x.eco&&'Eco '+x.eco,x.serie&&'Serie '+x.serie].filter(Boolean).join(' · ')},e:{k:'inc',t:'5. '+INC_CU['5']+(x.nota?' — '+x.nota:'')}})})});
+  ab.sort((a,b)=>String(a.r.fecha).localeCompare(String(b.r.fecha)));
+  $('cuAbiertas').innerHTML=(ab.length?'<div class="scroll"><table class="stack"><thead><tr><th>Fecha</th><th>CEDIS</th><th>Unidad</th><th>Instalador</th><th>OME</th><th>Cliente / equipo</th><th>Incidencia</th></tr></thead><tbody>'+ab.map(x=>`<tr><td>${dmy(x.r.fecha)}</td><td>${esc(CED[x.r.cedis]||x.r.cedis)}</td><td>${esc(x.r.unidad)}</td><td>${esc(x.r.operador||'')}</td><td>${esc(x.o.ome)}</td><td>${esc(x.o.cli)}</td><td class="cu-${x.e.k}"><b>${esc(x.e.t)}</b></td></tr>`).join('')+'</tbody></table></div>':'<div class="empty">Sin incidencias abiertas en los últimos 30 días.</div>')
+   +(Object.keys(porOp).length?'<h3 style="margin-top:14px">Incidencias por instalador (30 días, abiertas y resueltas)</h3><div class="scroll"><table><tbody>'+Object.entries(porOp).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<tr><td>${esc(k)}</td><td><b>${v}</b></td></tr>`).join('')+'</tbody></table></div>':'')}
+ catch(e){$('cuAbiertas').innerHTML='';err(e)}finally{b.disabled=false}};
 
 /* PDF */
 const W=279.4,M=10;
@@ -693,7 +925,7 @@ function pdfLiq(r,L){
  const cs={0:{cellWidth:19},1:{cellWidth:18},2:{cellWidth:42},3:{cellWidth:50},4:{cellWidth:30},5:{cellWidth:22},6:{cellWidth:22},7:{cellWidth:30}};
  const row=(o,e)=>[o.ome,o.nud,o.cli,o.dir,e&&((e.cant>1?e.cant+' × ':'')+(e.tipo||'')),e&&e.modelo,e&&e.eco,e&&e.serie,o.tipo];
  let y=secL(d,'EQUIPO ENTREGADO',H,os.filter(o=>o.estado==='Realizado'&&ENT.includes(o.tipo)).map(o=>row(o,o.ent)),10,29,cs);
- y=secL(d,'EQUIPO RECOGIDO',H,os.filter(o=>o.estado==='Realizado'&&RECOGE.includes(o.tipo)).map(o=>row(o,o.rec)),10,y,cs);
+ y=secL(d,'EQUIPO RECOGIDO',H,os.filter(o=>o.estado==='Realizado'&&RECOGE.includes(o.tipo)).map(o=>row(o,recog(o))),10,y,cs);
  const mot=o=>o.estado==='No realizado'?'VISITA EN FALSO · '+(o.motivo||'')+(o.com?': '+o.com:''):o.estado==='Realizado'?'Realizado'+(o.com?': '+o.com:''):'Sin liquidar';
  const vis=os.filter(o=>o.estado!=='Realizado'||!(ENT.includes(o.tipo)||RECOGE.includes(o.tipo))).map(o=>[o.ome,o.nud,o.cli,o.dir,mot(o),o.tipo]);
  y=secL(d,'CLIENTES VISITADOS ( MOTIVO )',['No. OME','No. Cte','Nombre del Cliente','Dirección','Comentarios o Motivo','Movimiento'],vis,6,y,{0:{cellWidth:19},1:{cellWidth:18},2:{cellWidth:42},3:{cellWidth:50},5:{cellWidth:30}});
@@ -719,7 +951,7 @@ function rRep(){
 }
 const RH=['Fecha','CEDIS','Unidad','Instalador','Orden','OME','Movimiento','NUD','Cliente','Dirección','Estado','Motivo','Comentario','Hora llegada','Hora término','Traslado (min)','En sitio (min)','Desde la anterior (min)','Latitud','Longitud','Mapa','Fotos','Eco entregado','Serie entregada','Eco recogido','Serie recogida'];
 const mn=x=>x==null?'':Math.round(x);
-function repRows(){const out=[];repRutas().forEach(r=>{const T=tiempos(r);ordOs(r).forEach(o=>{const t=T[o.id]||{},g=o.gps;out.push([dmy(r.fecha),CED[r.cedis]||r.cedis,r.unidad,r.operador||'',t.n||'',o.ome,o.tipo,o.nud,o.cli,o.dir,o.estado||'Pendiente',o.motivo||'',o.com||'',o.llegada?fmtT(o.llegada):'',o.fin?fmtT(o.fin):'',mn(t.traslado),mn(t.sitio),mn(t.entre),g?g.lat:'',g?g.lng:'',g?'https://maps.google.com/?q='+g.lat+','+g.lng:'',(o.fotos||[]).length,o.ent&&o.ent.eco||'',o.ent&&o.ent.serie||'',o.rec&&o.rec.eco||'',o.rec&&o.rec.serie||''])})});return out}
+function repRows(){const out=[];repRutas().forEach(r=>{const T=tiempos(r);ordOs(r).forEach(o=>{const t=T[o.id]||{},g=o.gps;out.push([dmy(r.fecha),CED[r.cedis]||r.cedis,r.unidad,r.operador||'',t.n||'',o.ome,o.tipo,o.nud,o.cli,o.dir,o.estado||'Pendiente',o.motivo||'',o.com||'',o.llegada?fmtT(o.llegada):'',o.fin?fmtT(o.fin):'',mn(t.traslado),mn(t.sitio),mn(t.entre),g?g.lat:'',g?g.lng:'',g?'https://maps.google.com/?q='+g.lat+','+g.lng:'',(o.fotos||[]).length,o.ent&&o.ent.eco||'',o.ent&&o.ent.serie||'',recog(o).eco||'',recog(o).serie||''])})});return out}
 $('repXls').onclick=()=>{if(!window.XLSX)return toast('El generador de Excel aún se está cargando');const rows=repRows();if(!rows.length)return toast('No hay solicitudes en esta fecha');
  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([RH].concat(rows)),'Solicitudes');dl('Reporte '+CED[S.ced]+' '+S.fecha+'.xlsx',new Uint8Array(XLSX.write(wb,{bookType:'xlsx',type:'array'})))};
 const blobData=fotoData;
@@ -895,12 +1127,1123 @@ $('cSave').onclick=async()=>{
  try{const j=await enq(()=>api('setCfg',{cfg:{razon:val('cRazon')||razon(),ced}}));document.activeElement&&document.activeElement.blur();setCfg(j.cfg);toast('Catálogo guardado')}catch(e){err(e)}finally{b.disabled=false}
 };
 
+/* REP-CORE INICIO: reglas del módulo Reparaciones. La MISMA copia va en Code.gs y en index.html (modo prueba);
+   si cambias una, cambia la otra. Sin funciones de Apps Script ni del navegador: solo JavaScript. */
+const REP_ABIERTAS = ["Diagnóstico", "Lavado", "Reparación", "Pintura", "Por validar piso", "Por validar chatarra"];
+const REP_SEDE = { "Cancún": "CUN", "Puerto Morelos": "CUN", "Playa del Carmen": "PDC", "Playa Solidaridad": "PDC", "Cozumel": "CZM",
+  "Chetumal": "CHT", "Valladolid": "VLD", "Tizimín": "TIZ", "Carrillo Puerto": "CRP" };
+const REP_TIPOS = /enfri|cooler|conserv|vitrina|surtidor/i;
+const REP_TEC = ["lavado", "repA", "repB", "pint", "listo", "chat", "nlf", "nota"];
+const REP_VAL = ["okPiso", "okChat", "rechazo", "sioOk", "trSol", "trAut", "trCan", "trRec"];
+const REP_TXT = { lavado: "Pasó a lavado", repA: "Pasó a reparación A (preventivo / menor)", repB: "Pasó a reparación B (correctivo mayor)",
+  pint: "Pasó a pintura e imagen", listo: "Terminado: pide paso a piso", chat: "Dictamen: chatarra (falta validar)", nlf: "No lo encuentro",
+  nota: "Nota", okPiso: "Validado: pasa a piso disponible", okChat: "Validado: pasa a chatarra", rechazo: "Regresado por el validador",
+  sioOk: "Movido en SIO", trSol: "Traspaso solicitado", trAut: "Traspaso autorizado: en tránsito", trCan: "Solicitud de traspaso cancelada",
+  trRec: "Traspaso recibido" };
+const repId = s => String(s == null ? "" : s).toUpperCase().replace(/[^A-Z0-9]/g, "");
+function repLlave(eco, serie) { const e = repId(eco); if (e) return e; const s = repId(serie); return s ? "S-" + s : ""; }
+// Año del equipo: los 2 primeros dígitos de la serie (válido hasta el año en curso)
+function repAnio(serie) { const m = String(serie || "").trim().match(/^(\d{2})/); if (!m) return ""; const a = 2000 + Number(m[1]); return a <= new Date().getFullYear() ? String(a) : ""; }
+function repHist(it, quien, a, n, now) { const h = { t: now, u: quien, a: a }; if (n) h.n = String(n).slice(0, 300); it.h = (it.h || []).concat([h]).slice(-60); it.upd = now; }
+function repMio(u, c) { return !!c && (u.rol === "admin" || (Array.isArray(u.cedis) && u.cedis.indexOf(c) >= 0)); }
+function repQuien(u) { return u.nombre || ({ admin: "Administrador", tec: "Técnico", val: "Validador", cap: "Capturista " + (u.cedis || ""), op: "Operador" })[u.rol] || "?"; }
+const repDia = now => new Date(now - 5 * 3600e3).toISOString().slice(0, 10);   // fecha en hora de Q. Roo
+
+// Aplica una acción a un equipo. Devuelve "" si se pudo, o el texto del error (y entonces no hay que guardar nada).
+function repMover(it, acc, d, u, now, nombres) {
+  d = d || {};
+  if (REP_TEC.indexOf(acc) < 0 && REP_VAL.indexOf(acc) < 0) return "Acción no válida";
+  if (u.rol === "tec" && REP_VAL.indexOf(acc) >= 0) return "Esta acción la hace el validador del CEDIS";
+  const tr = it.tr, et = it.et, enTr = !!tr && tr.est === "En tránsito";
+  const dueno = acc === "trRec" ? tr && tr.dest : acc === "sioOk" && d.tr ? it.sioTr && it.sioTr.de : it.ced;
+  if (!repMio(u, dueno)) return "El equipo " + (it.eco || it.serie) + " no es de tu CEDIS";
+  const fotos = (Array.isArray(d.fotos) ? d.fotos : []).map(String).filter(f => /^[\w-]{3,80}$/.test(f)).slice(0, 6);
+  const nota = String(d.n || "").trim().slice(0, 300);
+  const no = m => "Eco " + (it.eco || it.serie) + ": " + m;
+  if (et === "Cerrado" && !(acc === "sioOk" && d.tr) && acc !== "nota") return no("ya está cerrado");
+  if (enTr && ["trRec", "sioOk", "nota", "nlf"].indexOf(acc) < 0) return no("está en tránsito a " + nombres[tr.dest]);
+  let txt = REP_TXT[acc];
+  switch (acc) {
+    case "lavado": if (et !== "Diagnóstico") return no("solo pasa a lavado desde diagnóstico"); if (!it.dg) return no("falta la hoja de diagnóstico"); it.et = "Lavado"; break;
+    case "repA": case "repB":
+      if (et !== "Diagnóstico" && et !== "Lavado") return no("pasa a reparación desde diagnóstico o lavado");
+      if (!it.dg) return no("falta la hoja de diagnóstico");
+      it.et = "Reparación"; it.rep = acc === "repA" ? "A" : "B"; break;
+    case "pint": if (et !== "Reparación") return no("debe estar en reparación"); it.et = "Pintura"; break;
+    case "listo":
+      if (et !== "Reparación" && et !== "Pintura" && !((et === "Diagnóstico" || et === "Lavado") && it.dg && (it.dg.l || it.dg.lv))) return no("debe estar en reparación o en pintura");
+      if (!fotos.length) return no("falta la foto del equipo terminado");
+      it.et = "Por validar piso"; it.fP = fotos; it.nlf = false; break;
+    case "chat":
+      if (["Diagnóstico", "Lavado", "Reparación"].indexOf(et) < 0) return no("no se puede dictaminar chatarra en esta etapa");
+      if (!it.dg) return no("falta la hoja de diagnóstico");
+      if (!fotos.length) return no("falta la foto de la placa");
+      it.et = "Por validar chatarra"; it.fC = fotos; it.nlf = false; break;
+    case "nlf": it.nlf = !!d.v; txt = d.v ? "No lo encuentro" : "Ya se encontró"; break;
+    case "nota": if (!nota) return no("escribe la nota"); break;
+    case "okPiso": if (et !== "Por validar piso") return no("no está por validar a piso"); it.et = "Piso"; it.sio = { t: "Disponible", ts: now }; break;
+    case "okChat": if (et !== "Por validar chatarra") return no("no está por validar a chatarra"); it.et = "Chatarra"; it.sio = { t: "Chatarra", ts: now }; break;
+    case "rechazo":
+      if (et !== "Por validar piso" && et !== "Por validar chatarra") return no("no hay nada por validar");
+      if (!nota) return no("escribe el motivo");
+      it.et = et === "Por validar piso" ? "Reparación" : "Diagnóstico"; break;
+    case "sioOk":
+      if (d.tr) { if (!it.sioTr || it.sioTr.ok) return no("no tiene traspaso por mover en SIO"); it.sioTr.ok = now; txt = "Traspaso movido en SIO"; }
+      else {
+        if (!it.sio || it.sio.ok) return no("no tiene movimiento pendiente en SIO");
+        it.sio.ok = now; txt = "Movido en SIO a " + it.sio.t;
+        if (et === "Piso" || et === "Chatarra") { it.et = "Cerrado"; it.cierre = repDia(now); }
+      }
+      break;
+    case "trSol":
+      if (!nombres[d.dest] || d.dest === it.ced) return no("elige un CEDIS destino distinto");
+      if (REP_ABIERTAS.indexOf(et) < 0) return no("solo se traspasa equipo en reparación");
+      if (tr) return no("ya tiene un traspaso en curso");
+      it.tr = { id: String(d.id || ""), de: it.ced, dest: d.dest, mot: String(d.mot || "").slice(0, 120), est: "Solicitado", por: repQuien(u), ts: now };
+      txt += " a " + nombres[d.dest]; break;
+    case "trAut":
+      if (!tr || tr.est !== "Solicitado") return no("no tiene solicitud de traspaso pendiente");
+      tr.est = "En tránsito"; tr.aut = now; it.sioTr = { de: tr.de, dest: tr.dest, ts: now }; break;
+    case "trCan": if (!tr || tr.est !== "Solicitado") return no("solo se cancela una solicitud aún no autorizada"); it.tr = null; break;
+    case "trRec":
+      if (!enTr) return no("no está en tránsito");
+      tr.est = "Recibido"; tr.rec = now; it.trs = (it.trs || []).concat([tr]).slice(-10);
+      it.ced = tr.dest; it.sede = nombres[tr.dest]; it.tr = null; txt += " en " + nombres[tr.dest]; break;
+  }
+  repHist(it, repQuien(u), txt, nota, now);
+  return "";
+}
+
+// Lista semanal de SIO (sio_activos.csv). M = {llave: equipo}. Devuelve el resumen y las llaves que cambiaron.
+// filas = [{sede, alm, est, eco, serie, tipo, modelo, fmov, anio}]
+function repCargar(M, filas, u, corte, now) {
+  const res = { nuevos: 0, cerrados: 0, reabiertos: 0, actualizados: 0, sinSio: 0, difSio: 0 }, vistos = {}, cambio = {}, quien = repQuien(u);
+  (filas || []).forEach(f => {
+    if (!f || typeof f !== "object") return;
+    const k = repLlave(f.eco, f.serie), sede = String(f.sede || "").trim(), ced = REP_SEDE[sede];
+    if (!k || !ced || !REP_TIPOS.test(String(f.tipo || ""))) return;
+    const est = String(f.est || "").trim(), fmov = /^\d{4}-\d{2}-\d{2}$/.test(f.fmov || "") ? f.fmov : "";
+    vistos[k] = 1;
+    let it = M[k];
+    if (!it) {
+      if (est !== "Reparación") return;
+      it = M[k] = { k: k, eco: String(f.eco || ""), serie: String(f.serie || ""), modelo: String(f.modelo || ""), tipo: String(f.tipo || ""),
+        ced: ced, sede: sede, alm: String(f.alm || ""), anio: String(f.anio || repAnio(f.serie) || ""), fing: fmov || corte,
+        et: "Diagnóstico", origen: "Lista SIO del " + corte, est: est, ts: now };
+      repHist(it, quien, "Alta desde la lista SIO del " + corte, "", now); res.nuevos++; cambio[k] = 1; return;
+    }
+    ["serie", "modelo", "tipo", "alm", "anio"].forEach(c => { if (!it[c] && f[c]) it[c] = String(f[c]); });
+    if (it.est !== est) { it.est = est; cambio[k] = 1; }
+    if (it.et === "Cerrado") {
+      if (est === "Reparación" && fmov && fmov > (it.cierre || "")) {
+        Object.assign(it, { et: "Diagnóstico", fing: fmov, rep: "", nlf: false, sio: null, ced: ced, sede: sede, cierre: "", dif: false });
+        repHist(it, quien, "Reabierto: volvió a reparación en SIO el " + fmov, "", now); res.reabiertos++; cambio[k] = 1;
+      } else if (est === "Reparación" && it.sio && it.sio.ok && !it.dif) {
+        it.dif = true; repHist(it, quien, "Diferencia: se marcó como movido en SIO, pero SIO lo sigue teniendo en reparación (lista del " + corte + ")", "", now);
+        res.difSio++; cambio[k] = 1;
+      } else if (est !== "Reparación" && it.dif) { it.dif = false; cambio[k] = 1; }
+      return;
+    }
+    if ((est === "Disponible" || est === "Chatarra") && (!fmov || fmov >= (it.fing || ""))) {
+      if (it.sio && !it.sio.ok) it.sio.ok = now;
+      it.et = "Cerrado"; it.cierre = corte;
+      repHist(it, quien, "Cerrado por SIO: ya está en " + est + " en SIO (lista del " + corte + ")", "", now);
+      res.cerrados++; cambio[k] = 1; return;
+    }
+    res.actualizados++;
+  });
+  Object.keys(M).forEach(k => {
+    const it = M[k];
+    if (it.et === "Cerrado" || vistos[k]) return;
+    res.sinSio++;
+    if (it.est !== "No aparece en SIO") { it.est = "No aparece en SIO"; cambio[k] = 1; }
+  });
+  return { res: res, cambio: Object.keys(cambio) };
+}
+
+// Vale de entrada: lo que entra al CEDIS por retiro, reemplazo, fuga o transferencia cae solo en Diagnóstico.
+// Lo que regresa sin instalarse (visita en falso) no: es equipo bueno que vuelve a piso.
+function repVale(M, ced, v, u, hoy, now, nombres) {
+  const out = [];
+  if (!v || v.tipo !== "E" || !Array.isArray(v.items)) return out;
+  v.items.forEach(i => {
+    if (!i || typeof i !== "object" || /^regreso/i.test(String(i.mov || ""))) return;
+    if (i.tipo && !REP_TIPOS.test(String(i.tipo))) return;
+    const k = repLlave(i.eco, i.serie); if (!k) return;
+    const ant = M[k];
+    if (ant && ant.et !== "Cerrado") { repHist(ant, repQuien(u), "Volvió a entrar al CEDIS con el vale " + v.folio, "", now); out.push(k); return; }
+    const it = { k: k, eco: String(i.eco || ""), serie: String(i.serie || ""), modelo: String(i.modelo || ""), tipo: String(i.tipo || ""),
+      ced: ced, sede: nombres[ced], alm: "", anio: (ant && ant.anio) || repAnio(i.serie), fing: hoy, et: "Diagnóstico",
+      origen: "Vale " + v.folio + (i.mov ? " · " + i.mov : ""), ome: String(i.ome || ""), cli: String(i.cli || ""),
+      est: ant ? ant.est : "No aparece en SIO", ts: now, h: ant ? ant.h : [] };
+    repHist(it, repQuien(u), "Entró al CEDIS con el vale " + v.folio + (i.mov ? " (" + i.mov + ")" : ""), "", now);
+    M[k] = it; out.push(k);
+  });
+  return out;
+}
+// ---- Hoja de diagnóstico (formato ADC). Claves del checklist: sección + índice, p. ej. "s_0" = Compresor.
+const DG_SEC = [
+  { id: "g", n: "CONDICIONES GABINETE", c: "brp", it: ["Gabinete exterior", "Gabinete interior", "Charola/tolva difusor", "Postes verticales", "Moldura breaker"] },
+  { id: "i", n: "CONDICIONES DE IMAGEN Y ACCESORIOS", c: "brp", it: ["Calcomanías laterales", "Mica / cambio de puerta", "Copete", "Ventila-louver", "Parrillas", "Cremalleras", "Clips", "Mangueras/desagüe"], sp: [2, 7] },
+  { id: "p", n: "CONDICIONES DE PUERTA (S)", c: "brp", it: ["Puerta", "Marco de puerta", "Sello magnético/whipper", "Jaladera", "Buje y/o tope", "Bisagras", "Insulado (sándwich de vidrio)", "Hoja corrediza", "Resorte/carretilla"] },
+  { id: "e", n: "CONDICIONES SISTEMA ELÉCTRICO", c: "br", it: ["Lámpara(s)/LED's", "Balastro/fuente de poder", "Cable tomacorriente", "Elementos compresor", "Arnés eléctrico", "Timer/motoprotector", "Micromotor condensador", "Micromotor evaporador", "Control temperatura mecánico", "Control electr./inteligente"], sp: [2, 6, 8] },
+  { id: "s", n: "CONDICIONES SISTEMA REFRIGERACIÓN", c: "br", it: ["Compresor", "Condensador", "Evaporador", "Intercambiador/capilar", "Sistema tapado (barrido)", "Sistema abierto/fugas (carga de gas)"] }];
+const DG_ACT = ["Cambio balastro, lámpara, arnés eléctrico", "Cambio imagen", "Cambio sello magnético, jaladera, buje, marco", "Cambio o reparación parrillas",
+  "Cambio o reparación de copete, ventila louver", "Cambio de micromotor, tomacorriente, elementos eléctricos", "Cambio o reparación de charola difusor",
+  "Fuga/barrido sistema/carga de gas", "Cambio compresor", "Cambio condensador, evaporador o intercambiador de calor", "Cambio de puerta", "Hojalatería y pintura",
+  "Hojalatería y pintura + cambio de compresor", "Hojalatería y pintura + cambio de condensador/evaporador/int.", "Hojalatería y pintura + cambio de puerta y/o marco",
+  "Gabinete abombado, colapsado, descuadrado, unicel o infestado", "Cambio compresor + condensador/evaporador/int. + puerta",
+  "Cambio compresor + condensador/evaporador/int. + parrillas", "Cambio compresor + cambio puerta + cambio parrillas", "Cambio compresor, condensador, evaporador o puerta"];
+// Característica principal → servicio, igual que el cuadro del formato
+const DG_CAR = [["A", "Sin apertura sistema refrigeración"], ["B", "Con apertura sistema"], ["B", "Cambio de puerta"],
+  ["R", "Hojalatear, pintar y actualización tecnológica"], ["C", "Irreparable"], ["C", "Costo alto de reparación o repotenciación"], ["C", "Equipo obsoleto"]];
+const DG_SERV = { A: "Reparación A", B: "Reparación B", R: "Repotenciación", C: "Chatarra" };
+const DG_TIPOS = ["Vertical", "Horizontal", "Pass through", "Otro"];
+const dgNombre = k => { const p = String(k).split("_"), s = DG_SEC.filter(x => x.id === p[0])[0]; return s ? s.it[Number(p[1])] || k : k; };
+const dgTxt = (v, n) => String(v == null ? "" : v).trim().slice(0, n);
+
+// Revisa y limpia la hoja capturada. Devuelve {dg} o {e: "error"}.
+function dgLimpia(d, hoy) {
+  if (!d || typeof d !== "object") return { e: "Hoja vacía" };
+  const ck = {}, src = d.ck && typeof d.ck === "object" ? d.ck : {};
+  DG_SEC.forEach(s => s.it.forEach((x, i) => {
+    const k = s.id + "_" + i, v = src[k] || {}, o = {};
+    s.c.split("").forEach(c => { const n = Math.floor(Number(v[c]) || 0); if (n > 0) o[c] = Math.min(n, 999); });
+    if (Object.keys(o).length) ck[k] = o;
+  }));
+  const act = (Array.isArray(d.act) ? d.act : []).map(Number).filter(n => n >= 1 && n <= 20 && Math.floor(n) === n)
+    .filter((n, i, a) => a.indexOf(n) === i).sort((a, b) => a - b);
+  const car = d.car === "" || d.car == null ? -1 : Number(d.car), l = !!d.l, lv = !!d.lv;
+  if (!(car >= 0 && car < DG_CAR.length) && car !== -1) return { e: "Servicio no válido" };
+  if (car < 0 && !l && !lv) return { e: "Marca el servicio (Reparación A, B, repotenciación o chatarra), «Listo para el mercado» o «Solo requiere lavado»" };
+  if (car >= 0 && (l || lv)) return { e: "Si el equipo está listo para el mercado o solo requiere lavado, no marques servicio" };
+  const tipo = DG_TIPOS.indexOf(d.tipo) >= 0 ? d.tipo : "Vertical", fe = /^\d{4}-\d{2}-\d{2}$/.test(d.fe || "") ? d.fe : hoy;
+  if (fe > hoy) return { e: "La fecha de diagnóstico no puede ser futura" };
+  const n = dgTxt(d.n, 60); if (!n) return { e: "Escribe el nombre del diagnosticador" };
+  return { dg: { fe: fe, mod: dgTxt(d.mod, 40), act0: dgTxt(d.act0, 30), serie: dgTxt(d.serie, 40), marca: dgTxt(d.marca, 30), ced: dgTxt(d.ced, 40),
+    tipo: tipo, otro: tipo === "Otro" ? dgTxt(d.otro, 40) : "", pu: dgTxt(d.pu, 3), fab: /^\d{4}-\d{2}$/.test(d.fab || "") ? d.fab : "",
+    ck: ck, act: act, car: car, s: car >= 0 ? DG_CAR[car][0] : "", l: l, lv: lv, n: n, obs: dgTxt(d.obs, 300) } };
+}
+// Lo que el equipo pide del almacén: solo la columna «Requiere» (lo que se repara no consume refacción)
+function dgReq(dg) { const r = {}; Object.keys(dg.ck || {}).forEach(k => { if (dg.ck[k].r) r[k] = dg.ck[k].r; }); return r; }
+function dgResumen(dg) { return dg.l ? "Listo para el mercado" : dg.lv ? "Solo requiere lavado" : DG_SERV[dg.s] + " · " + DG_CAR[dg.car][1]; }
+// Guarda la hoja en el equipo. Solo en Diagnóstico, Lavado o Reparación (re-diagnóstico).
+function repDiag(it, dg, folio, u, now) {
+  if (["Diagnóstico", "Lavado", "Reparación"].indexOf(it.et) < 0) return "Eco " + (it.eco || it.serie) + ": la hoja se llena en diagnóstico, lavado o reparación";
+  if (it.tr && it.tr.est === "En tránsito") return "Eco " + (it.eco || it.serie) + ": está en tránsito";
+  const corr = !!(it.dg && it.dg.f === folio);
+  it.dg = Object.assign({}, dg, { f: folio, ts: now, por: repQuien(u) });
+  if (it.et === "Reparación" && (dg.s === "A" || dg.s === "B" || dg.s === "R")) it.rep = dg.s === "A" ? "A" : "B";
+  repHist(it, repQuien(u), (corr ? "Corrigió la hoja de diagnóstico " : "Hoja de diagnóstico ") + folio + ": " + dgResumen(dg), "", now);
+  return "";
+}
+// Refacción del catálogo que le toca a un componente de un modelo: la que nombra el modelo más largo que coincide; «*» o vacío = universal
+function refPara(refs, comp, modelo) {
+  const m = repId(modelo); let best = null, bs = -1;
+  (refs || []).forEach(r => {
+    if (r.comp !== comp) return;
+    String(r.mod || "*").split(/[,;]/).map(x => x.trim()).filter(x => x !== "").forEach(x => {
+      const sc = x === "*" ? 0 : m && m.indexOf(repId(x)) === 0 ? repId(x).length : -1;
+      if (sc > bs) { bs = sc; best = r; }
+    });
+    if (!String(r.mod || "").trim() && bs < 0) { bs = 0; best = r; }
+  });
+  return best;
+}
+// ---- Catálogo de refacciones del almacén de Cancún (un renglón por SKU, con su existencia)
+const REF_CLASES = ["A", "B", "C"];
+const REF_PCT_DEF = { A: 20, B: 10, C: 0 };   // % de emergencia por clase, encima de lo diagnosticado
+const refNum = (v, dec) => { const n = Number(String(v == null ? "" : v).replace(/[$,\s]/g, "")); return isFinite(n) && n >= 0 ? Math.round(n * (dec ? 100 : 1)) / (dec ? 100 : 1) : 0; };
+function refComp(v) {
+  const s = String(v || "").trim(); if (!s) return "";
+  if (/^[gipes]_\d+$/.test(s) && dgNombre(s) !== s) return s;
+  const q = s.toLowerCase(); let k = "";
+  DG_SEC.forEach(x => x.it.forEach((n, i) => { if (!k && n.toLowerCase() === q) k = x.id + "_" + i; }));
+  return k;
+}
+// Limpia un renglón del catálogo; prev = el renglón que ya existía (para no borrar campos que no vienen)
+function refLimpia(r, prev) {
+  prev = prev || {}; const g = c => r[c] !== undefined ? r[c] : prev[c];
+  const sku = dgTxt(r.sku, 40).toUpperCase(); if (!sku) return { e: "Falta el código (SKU)" };
+  const clase = String(g("clase") || "B").trim().toUpperCase();
+  return { r: { sku: sku, desc: dgTxt(g("desc"), 120), comp: refComp(g("comp")), mod: dgTxt(g("mod"), 200), clase: REF_CLASES.indexOf(clase) >= 0 ? clase : "B",
+    uni: dgTxt(g("uni"), 10) || "pza", precio: g("precio") === "" || g("precio") == null ? "" : refNum(g("precio"), 1), min: refNum(g("min"), 1),
+    disp: refNum(g("disp"), 1), cons: refNum(g("cons"), 1), tran: refNum(g("tran"), 1), upd: prev.upd || 0, por: prev.por || "" } };
+}
+function refPctLimpia(p) { const o = {}; REF_CLASES.forEach(c => { const n = Number(p && p[c]); o[c] = isFinite(n) && n >= 0 && n <= 200 ? Math.round(n) : REF_PCT_DEF[c]; }); return o; }
+// Aplica cambios al catálogo L (arreglo). Devuelve "" o el error. Solo el admin borra, reemplaza todo o cambia los %.
+function refAplicar(L, b, u, now) {
+  if (u.rol !== "admin" && u.rol !== "alm") return "Solo el almacén o el administrador editan el catálogo";
+  if ((b.todo || (b.borrar && b.borrar.length)) && u.rol !== "admin") return "Solo el administrador borra refacciones";
+  const idx = {}; L.forEach((r, i) => idx[r.sku] = i);
+  if (b.todo) { L.length = 0; Object.keys(idx).forEach(k => delete idx[k]); }
+  (Array.isArray(b.borrar) ? b.borrar : []).forEach(s => { const i = idx[String(s).toUpperCase()]; if (i != null) L[i] = null; });
+  const rs = Array.isArray(b.refs) ? b.refs.slice(0, 5000) : [];
+  for (let j = 0; j < rs.length; j++) {
+    const inp = Object.assign({}, rs[j] || {}); delete inp.disp; delete inp.cons;   // la existencia solo la mueven los vales del almacén
+    const sku = dgTxt(inp.sku, 40).toUpperCase(), i = idx[sku], c = refLimpia(inp, i != null ? L[i] : null);
+    if (c.e) return "Renglón " + (j + 1) + ": " + c.e;
+    c.r.upd = now; c.r.por = repQuien(u);
+    if (i != null && L[i]) L[i] = c.r; else { idx[sku] = L.length; L.push(c.r); }
+  }
+  for (let i = L.length - 1; i >= 0; i--) if (!L[i]) L.splice(i, 1);
+  return "";
+}
+// Equipos que todavía van a consumir refacción: con hoja, en diagnóstico / lavado / reparación, y que no son chatarra
+function refDemanda(items) {
+  return (items || []).filter(it => it.dg && ["Diagnóstico", "Lavado", "Reparación"].indexOf(it.et) >= 0 && it.dg.s !== "C" && !it.dg.l)
+    .map(it => ({ k: it.k, eco: it.eco || "", serie: it.serie || "", ced: it.ced, mod: it.modelo || it.dg.mod || "", et: it.et, f: it.dg.f, fe: it.dg.fe, s: it.dg.s, req: dgReq(it.dg) }));
+}
+// ---- Movimientos del almacén: vales de salida y entrada, liberación de consigna y ajustes. El inventario sale SOLO de aquí.
+const ALM_T = { S: "Vale de salida de refacciones", E: "Vale de entrada de refacciones", L: "Liberación de consigna", A: "Ajuste por conteo" };
+const ALM_PREF = { S: "RS", E: "RE", L: "LB", A: "AJ" };
+const ALM_SUB = { compra: "Compra (llega a consigna)", dev: "Devolución de técnico", recu: "Recuperado de chatarra" };
+const almCuenta = v => ["rechazada", "anulada"].indexOf(v.est || "") < 0;
+const almFac = f => dgTxt(f, 40).toUpperCase();
+const almR2 = n => Math.round(n * 100) / 100;
+// Saldos por SKU: disponible, consigna por factura (lots), lo reservado por salidas de consigna por autorizar,
+// y E = lo entregado a cada equipo ("llave|sku"), neto de devoluciones, para descontarlo de lo que pide su hoja.
+function almSaldos(vales) {
+  const S = {}, E = {}, sk = k => S[k] = S[k] || { disp: 0, cons: 0, resD: 0, resC: 0, lots: {} },
+    lot = (x, f, fe) => x.lots[f] = x.lots[f] || { fe: fe || "", ent: 0, lib: 0, sal: 0, aj: 0, res: 0, q: 0, lb: "" },
+    ent = (k, s, q) => { if (k) E[k + "|" + s] = almR2((E[k + "|" + s] || 0) + q); };
+  (vales || []).filter(almCuenta).slice().sort((a, b) => (a.ts || 0) - (b.ts || 0)).forEach(v => {
+    const pend = v.est === "por autorizar";
+    (v.L || []).forEach(l => {
+      const x = sk(l.sku), q = Number(l.q) || 0;
+      if (v.t === "S") {
+        if (l.o === "c") { const t = lot(x, l.fac); if (pend) { t.res += q; x.resC += q; } else { t.sal += q; t.q -= q; x.cons -= q; } }
+        else if (pend) x.resD += q; else x.disp -= q;
+        if (!pend) ent(l.k, l.sku, q);
+      } else if (v.t === "E") {
+        if (v.sub === "compra") { const t = lot(x, v.fac, v.fe); t.ent += q; t.q += q; x.cons += q; if (!t.fe) t.fe = v.fe; }
+        else x.disp += q;
+        if (v.sub === "dev") ent(l.k, l.sku, -q);
+      } else if (v.t === "L") { const t = lot(x, v.fac); t.lib += q; t.q -= q; t.lb = v.ent || v.f || "sí"; x.cons -= q; x.disp += q; }
+      else if (v.t === "A") { if (l.o === "c") { const t = lot(x, l.fac); t.aj += q; t.q += q; x.cons += q; } else x.disp += q; }
+    });
+  });
+  Object.keys(S).forEach(k => { const x = S[k]; ["disp", "cons", "resD", "resC"].forEach(f => x[f] = almR2(x[f]));
+    Object.keys(x.lots).forEach(f => { const t = x.lots[f]; ["ent", "lib", "sal", "aj", "res", "q"].forEach(c => t[c] = almR2(t[c])); }); });
+  return { S: S, E: E };
+}
+// "" si ningún saldo de esos SKU queda negativo (contando lo reservado); si no, el error.
+function almNeg(sal, skus) {
+  for (let i = 0; i < skus.length; i++) {
+    const s = skus[i], x = sal.S[s]; if (!x) continue;
+    if (x.disp - x.resD < 0) return s + ": no alcanza el disponible (faltan " + almR2(x.resD - x.disp) + ")";
+    const fs = Object.keys(x.lots);
+    for (let j = 0; j < fs.length; j++) { const t = x.lots[fs[j]]; if (t.q - t.res < 0) return s + ": no alcanza la consigna de la factura " + fs[j] + " (faltan " + almR2(t.res - t.q) + ")"; }
+  }
+  return "";
+}
+// Valida un movimiento nuevo. ctx = { u, refs, vales, M (equipos de Reparaciones por llave), hoy, now }. Devuelve { v } o { e }.
+function almLimpia(b, ctx) {
+  b = b || {}; const u = ctx.u, t = String(b.t || "");
+  if (u.rol !== "admin" && u.rol !== "alm") return { e: "Solo el almacén o el administrador registran movimientos" };
+  if (!ALM_T[t]) return { e: "Tipo de movimiento inválido" };
+  const R = {}; (ctx.refs || []).forEach(r => R[r.sku] = r);
+  const v = { t: t, fe: ctx.hoy, ts: ctx.now, por: repQuien(u), est: "", obs: dgTxt(b.obs, 300), L: [] };
+  if (t === "S" || t === "E") { v.uni = dgTxt(b.uni, 20); v.pla = dgTxt(b.pla, 20).toUpperCase(); v.hs = /^\d{1,2}:\d{2}$/.test(String(b.hs || "")) ? String(b.hs) : (ctx.hs || ""); }
+  if (t === "S") {
+    v.rec = dgTxt(b.rec, 80); v.ced = String(b.ced || "").trim().toUpperCase();
+    if (!v.rec) return { e: "Falta quién recibe las refacciones" };
+    if (!/^[A-Z]{3}$/.test(v.ced)) return { e: "Falta el CEDIS destino" };
+  }
+  if (t === "E") {
+    v.sub = String(b.sub || ""); v.rec = dgTxt(b.rec, 80);
+    if (!ALM_SUB[v.sub]) return { e: "Elige el tipo de entrada" };
+    if (v.sub === "compra") { v.fac = almFac(b.fac); v.prov = dgTxt(b.prov, 80); if (!v.fac) return { e: "Falta la factura o remisión de la compra" }; }
+    if (v.sub === "dev" && !v.rec) return { e: "Falta quién devuelve las refacciones" };
+  }
+  if (t === "L") {
+    v.fac = almFac(b.fac); v.ent = dgTxt(b.ent, 40);
+    if (!v.fac) return { e: "Falta la factura" };
+    if (!v.ent) return { e: "Falta el número de entrada que se le dio a la factura" };
+  }
+  if (t === "A" && !v.obs) return { e: "Escribe el motivo del ajuste" };
+  const Ls = Array.isArray(b.L) ? b.L : [], max = t === "A" ? 800 : 80;
+  if (!Ls.length) return { e: "Agrega al menos una refacción" };
+  if (Ls.length > max) return { e: "Máximo " + max + " renglones por movimiento" };
+  const sal0 = almSaldos(ctx.vales), vistos = {};
+  for (let i = 0; i < Ls.length; i++) {
+    const l = Ls[i] || {}, n = "Renglón " + (i + 1) + ": ", sku = dgTxt(l.sku, 40).toUpperCase(), q = almR2(Number(l.q));
+    if (!R[sku]) return { e: n + "el SKU " + (sku || "(vacío)") + " no está en el catálogo" };
+    if (!isFinite(q) || (t === "A" ? q === 0 : t === "L" ? q < 0 : q <= 0)) return { e: n + "cantidad inválida (" + sku + ")" };
+    const o = { sku: sku, q: q };
+    if ((t === "S" || t === "E") && dgTxt(l.ore, 30)) o.ore = dgTxt(l.ore, 30).toUpperCase();   // folio de servicio en campo
+    if (t === "S" || t === "A") {
+      o.o = l.o === "c" ? "c" : "d";
+      if (o.o === "c") { o.fac = almFac(l.fac); if (!o.fac) return { e: n + "indica de qué factura de consigna sale " + sku }; }
+    }
+    if (t === "L") { if (vistos[sku]) return { e: n + sku + " está repetido" }; vistos[sku] = 1; o.fac = v.fac; }
+    if ((o.o === "c" || t === "L") && !(sal0.S[sku] && sal0.S[sku].lots[o.fac])) return { e: n + sku + " no tiene consigna con la factura " + o.fac };
+    if (t === "S" || t === "E") {
+      const k = String(l.k || "");
+      if (k) {
+        const it = ctx.M[k]; if (!it) return { e: n + "el equipo " + k + " no está en Reparaciones" };
+        o.k = k; o.eco = it.eco || it.serie || ""; o.ced = it.ced; o.hd = it.dg ? it.dg.f : "";
+      } else if (t === "E" && v.sub === "recu") {
+        o.eco = dgTxt(l.eco, 40).toUpperCase(); if (!o.eco) return { e: n + "falta el equipo de donde se recuperó " + sku };
+      } else if (t === "S" && !v.obs) return { e: n + sku + " no va a ningún equipo: escribe en observaciones para qué es" };
+    }
+    v.L.push(o);
+  }
+  if (t === "L") {
+    if (!v.L.some(l => l.q > 0) && v.L.every(l => sal0.S[l.sku].lots[v.fac].lb)) return { e: "La factura " + v.fac + " ya está liberada" };
+    if (!v.L.some(l => l.q > 0) && !v.L.some(l => sal0.S[l.sku].lots[v.fac].sal > 0)) return { e: "No hay nada que liberar" };
+  }
+  if (t === "S" && v.L.some(l => l.o === "c")) {
+    if (u.rol === "admin") v.aut = { por: v.por, ts: ctx.now, ok: true };
+    else v.est = "por autorizar";
+  }
+  const sks = v.L.map(l => l.sku).filter((s, i, a) => a.indexOf(s) === i), e = almNeg(almSaldos((ctx.vales || []).concat([v])), sks);
+  if (e) return { e: e };
+  return { v: v };
+}
+// Autorizar o rechazar una salida de consigna (solo el administrador).
+function almAut(v, ok, mot, u, now) {
+  if (u.rol !== "admin") return "Solo el administrador autoriza salidas de consigna";
+  if (!v || v.est !== "por autorizar") return "Ese vale ya no está por autorizar";
+  mot = dgTxt(mot, 200); if (!ok && !mot) return "Escribe por qué se rechaza";
+  v.est = ok ? "" : "rechazada"; v.aut = { por: repQuien(u), ts: now, ok: !!ok, mot: mot };
+  return "";
+}
+// Anular un movimiento (solo el administrador). No deja si lo que entró ya se usó.
+function almAnular(vales, folio, mot, u, now) {
+  if (u.rol !== "admin") return "Solo el administrador anula movimientos";
+  const v = (vales || []).filter(x => x.f === folio)[0]; if (!v) return "No encontré el movimiento " + folio;
+  if (!almCuenta(v)) return "Ese movimiento ya está " + v.est;
+  if (v.cer) return "El vale ya está cerrado con su devolución: no se puede anular";
+  if (v.ref) return "Es la devolución del vale de salida " + v.ref + ": no se puede anular";
+  mot = dgTxt(mot, 200); if (!mot) return "Escribe el motivo de la anulación";
+  const est = v.est; v.est = "anulada";
+  const e = almNeg(almSaldos(vales), v.L.map(l => l.sku));
+  if (e) { v.est = est; return "No se puede anular: " + e + ". Lo que entró ya se usó."; }
+  v.an = { por: repQuien(u), ts: now, mot: mot, est: est };
+  return "";
+}
+// Cierre de un vale de salida cuando regresa el técnico: dev = lo devuelto por renglón. Utilizada = entregada − devuelta.
+// Lo devuelto entra a disponible con un vale de entrada ligado (ref). ctx = { hoy, hs, now }. Devuelve { ent } (o null si no devolvió nada) o { e }.
+function almCierre(v, dev, u, ctx) {
+  if (u.rol !== "admin" && u.rol !== "alm") return { e: "Solo el almacén o el administrador cierran vales" };
+  if (!v || v.t !== "S") return { e: "No encontré ese vale de salida" };
+  if (v.est) return { e: "El vale está " + v.est + ": no se puede cerrar" };
+  if (v.cer) return { e: "El vale ya está cerrado" };
+  const d = Array.isArray(dev) ? dev : [], L = [], dv = [];
+  for (let i = 0; i < v.L.length; i++) {
+    const l = v.L[i], q = almR2(Number(d[i] || 0));
+    if (!isFinite(q) || q < 0 || q > l.q) return { e: "Renglón " + (i + 1) + " (" + l.sku + "): lo devuelto va de 0 a " + l.q };
+    dv.push(q);
+    if (q > 0) { const o = { sku: l.sku, q: q, qe: l.q }; ["k", "eco", "hd", "ced", "ore"].forEach(c => { if (l[c]) o[c] = l[c]; }); L.push(o); }
+  }
+  const ent = L.length ? { t: "E", sub: "dev", ref: v.f, fe: ctx.hoy, ts: ctx.now, por: repQuien(u), est: "", rec: v.rec, uni: v.uni || "", pla: v.pla || "", hs: ctx.hs || "", obs: "", L: L } : null;
+  v.cer = { ts: ctx.now, por: repQuien(u), dev: dv, re: "" };
+  return { ent: ent };
+}
+// Vales recientes para la app: los de los últimos 120 días y todos los que siguen por autorizar.
+function almRecientes(vales, now) { const lim = now - 120 * 864e5; return (vales || []).filter(v => v.est === "por autorizar" || (v.ts || 0) >= lim); }
+/* REP-CORE FIN */
+
+/* ===================== Reparaciones ===================== */
+const ETQ={'Diagnóstico':'#5b6270','Lavado':'#0d7680','Reparación':'#b26a00','Pintura':'#7a4dd6','Por validar piso':'#0a5cff','Por validar chatarra':'#e6261f','Piso':'#00a05a','Chatarra':'#3b3b3b','Cerrado':'#8a93a3'};
+const RP={items:{},corte:'',tab:'',ced:'',q:'',et:'',lim:40,sel:new Set(),ok:false,mail:null,filas:null};
+const RP_TABS={tab:'Tablero',lista:'Equipos',val:'Por validar',sio:'Por mover en SIO',tr:'Traspasos',carga:'Cargar lista SIO'};
+const esRep=()=>SES.rol==='tec'||SES.rol==='val'||SES.rol==='alm';
+const uRep=()=>({rol:SES.rol,cedis:SES.rol==='admin'?null:(SES.ceds||[]),nombre:SES.nombre||''});
+const puedeVal=()=>SES.rol==='val'||SES.rol==='admin';
+const misCed=()=>SES.rol==='admin'?Object.keys(CED):(SES.ceds||[]);
+const tabsDe=()=>SES.rol==='tec'?['lista']:SES.rol==='val'?['lista','val','sio','tr']:['tab','lista','val','sio','tr','carga'];
+const hoyQ=()=>ymd(new Date());
+const diasRep=it=>it.fing?Math.max(0,Math.round((pd(hoyQ())-pd(it.fing))/864e5)):0;
+const semRep=d=>d>90?'r':d>30?'a':'v';
+const fh=t=>new Date(t).toLocaleString('es-MX',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
+const enMio=c=>!!c&&(RP.ced?c===RP.ced:misCed().includes(c));
+const peps=(a,b)=>(a.fing||'').localeCompare(b.fing||'')||String(a.k).localeCompare(String(b.k));
+const busca=it=>{const q=RP.q.trim().toUpperCase();return !q||[it.eco,it.serie,it.modelo,it.tipo].join(' ').toUpperCase().includes(q)};
+const repItems=()=>Object.values(RP.items);
+
+function repOpts(){const s=$('rpCed'),m=misCed();const o=(SES.rol==='admin'?'<option value="">Todos los CEDIS</option>':m.length>1?'<option value="">Todos mis CEDIS</option>':'')+m.map(k=>`<option value="${k}">${esc(CED[k])}</option>`).join('');
+ if(s.dataset.o!==o){s.innerHTML=o;s.dataset.o=o}$('rpCedL').hidden=m.length<2;if(!m.includes(RP.ced))RP.ced=m.length===1?m[0]:'';s.value=RP.ced}
+function cardRep(it,modo){
+ const d=diasRep(it),tr=it.tr,enTr=!!tr&&tr.est==='En tránsito',abierto=REP_ABIERTAS.includes(it.et),k=esc(it.k),a=[];
+ const B=(acc,t,c='')=>`<button type="button" class="sm ${c}" data-ra="${acc}" data-k="${k}">${t}</button>`;
+ const F=(acc,t)=>`<label class="fbtn">${t}<input type="file" accept="image/*" capture="environment" data-rf="${acc}" data-k="${k}" hidden></label>`;
+ if(modo==='lista'&&!enTr&&enMio(it.ced)){
+  const g=it.dg,sv=g?(g.l||g.lv?'L':g.s):'',tc=SES.rol!=='val',HD=(t,c)=>tc?B('dg',t,c):'';
+  const RB=c=>sv==='A'?B('repA','A reparación A',c):sv==='B'?B('repB','A reparación B',c):sv==='R'?B('repB','A reparación B (repotenciación)',c):'';
+  const SIG=()=>sv==='C'?[F('chat','Es chatarra: foto de la placa')]:sv==='L'?[F('listo',g.l?'Listo para el mercado: foto y pedir piso':'Lavado terminado: foto y pedir piso')]:[];
+  if(it.et==='Diagnóstico'){if(!g)a.push(HD('Llenar hoja de diagnóstico'));else{if(sv==='A'||sv==='B'||sv==='R')a.push(B('lavado','A lavado'),RB('sec'));if(sv==='L'&&g.lv)a.push(B('lavado','A lavado'));a.push(...SIG(),HD('Corregir hoja','sec'))}}
+  if(it.et==='Lavado'){if(!g)a.push(HD('Llenar hoja de diagnóstico'));else a.push(RB(''),...SIG(),HD('Corregir hoja','sec'))}
+  if(it.et==='Reparación')a.push(B('pint','Reparado: a pintura e imagen'),F('listo','Terminado sin pintura: foto y pedir piso'),...(g?[F('chat','Es chatarra: foto de la placa')]:[]),HD(g?'Corregir hoja':'Llenar hoja de diagnóstico','sec'));
+  if(it.et==='Pintura')a.push(F('listo','Terminado: foto y pedir paso a piso'));
+  if(abierto)a.push(B('nlf',it.nlf?'Ya lo encontré':'No lo encuentro','sec'));
+ }
+ if(modo==='val'){if(it.et==='Por validar piso')a.push(B('okPiso','Validar: pasa a piso disponible'),B('rechazo','Regresar a reparación','sec'));if(it.et==='Por validar chatarra')a.push(B('okChat','Validar: pasa a chatarra'),B('rechazo','Regresar a diagnóstico','sec'))}
+ if(modo==='sio'){if(it.sio&&!it.sio.ok&&enMio(it.ced))a.push(B('sioOk','Hecho en SIO: '+(it.sio.t==='Disponible'?'Reparación → Disponible':'Reparación → Chatarra')));
+  if(it.sioTr&&!it.sioTr.ok&&enMio(it.sioTr.de))a.push(`<button type="button" class="sm" data-ra="sioOk" data-tr="1" data-k="${k}">Hecho en SIO: transferencia ${esc(CED[it.sioTr.de])} → ${esc(CED[it.sioTr.dest])}</button>`)}
+ if(modo==='trd'&&enTr)a.push(B('trRec','Recibido en '+esc(CED[tr.dest])));
+ if(it.dg)a.push(B('dgpdf','Imprimir hoja '+esc(it.dg.f),'sec'));
+ a.push(B('nota','Agregar nota','sec'));
+ const h=it.h||[],u=h[h.length-1],fs=[...(it.fC||[]),...(it.fP||[])];
+ const fl=[it.dg?`<span class="tag" style="background:#0d7680">${esc(it.dg.f)} · ${esc(it.dg.l?'Listo':it.dg.lv?'Solo lavado':DG_SERV[it.dg.s])}</span>`:'',it.rep?`<span class="tag" style="background:#b26a00">Rep ${esc(it.rep)}</span>`:'',it.nlf?'<span class="tag" style="background:var(--red)">No lo encuentro</span>':'',
+  tr?`<span class="tag" style="background:#7a4dd6">Traspaso ${esc(tr.est.toLowerCase())} → ${esc(CED[tr.dest])}</span>`:'',
+  it.est&&it.est!=='Reparación'&&it.et!=='Cerrado'?`<span class="tag" style="background:#5b6270">SIO: ${esc(it.est)}</span>`:'',
+  it.dif?'<span class="tag" style="background:var(--red)">Diferencia con SIO</span>':''].join(' ');
+ const sel=modo==='lista'&&puedeVal()&&abierto&&!tr&&enMio(it.ced)?`<input type="checkbox" class="rsel" data-k="${k}"${RP.sel.has(it.k)?' checked':''} aria-label="Seleccionar para traspaso">`:'';
+ return `<div class="card rcard" data-sem="${semRep(d)}"><div class="ch">${sel}<b>Eco ${esc(it.eco||'s/n')}</b><span class="tag" style="background:${ETQ[it.et]||'#5b6270'}">${esc(it.et)}</span><span class="dias d-${semRep(d)}">${d} días</span>${fl}</div>
+<p>${esc([it.tipo,it.modelo,it.serie&&'Serie '+it.serie,it.anio&&'Año '+it.anio].filter(Boolean).join(' · '))}</p>
+<p class="muted">${esc(it.sede||CED[it.ced]||'')}${it.alm?' · '+esc(it.alm):''} · Ingresó ${esc(dmy(it.fing))} · ${esc(it.origen||'')}${it.cli?' · '+esc(it.cli):''}</p>
+${u?`<p class="tm">Último: ${esc(u.a)}${u.n?' — '+esc(u.n):''} · ${esc(u.u)} · ${fh(u.t)}</p>`:''}
+${fs.length?`<div class="ph" style="margin-top:8px">${imgs(fs)}</div>`:''}
+<div class="ra">${a.join('')}</div>
+<details><summary class="muted">Historial (${h.length})</summary>${h.slice().reverse().map(x=>`<div class="tm">${fh(x.t)} · ${esc(x.u)} · ${esc(x.a)}${x.n?' — '+esc(x.n):''}</div>`).join('')}</details></div>`;
+}
+const vacio=t=>`<div class="empty">${t}</div>`;
+function listaRep(arr,modo){const n=arr.length,v=arr.slice(0,RP.lim);return v.map(it=>cardRep(it,modo)).join('')+(n>v.length?`<div class="row"><button type="button" class="sec" data-rmas>Ver ${Math.min(40,n-v.length)} más (quedan ${n-v.length})</button></div>`:'')}
+
+function rRepa(force){
+ if(S.view!=='repa')return;
+ const a=document.activeElement;if(!force&&a&&a.closest&&a.closest('#rpBody,#rpCargaBox'))return;
+ repOpts();const ts=tabsDe();if(!ts.includes(RP.tab))RP.tab=ts[0];
+ $('rpTabs').innerHTML=ts.map(t=>`<button type="button" data-rtab="${t}" aria-pressed="${t===RP.tab}">${RP_TABS[t]}${t==='val'||t==='sio'||t==='tr'?' ('+cuentaRep(t)+')':''}</button>`).join('');
+ $('rpTabs').hidden=ts.length<2;$('rpCargaBox').hidden=RP.tab!=='carga';
+ const ab=repItems().filter(it=>REP_ABIERTAS.includes(it.et)&&enMio(it.ced));
+ $('rpInfo').textContent=(RP.corte?'Lista SIO del '+dmy(RP.corte)+' · ':'')+ab.length+' equipos abiertos'+(ab.filter(it=>diasRep(it)>90).length?' · '+ab.filter(it=>diasRep(it)>90).length+' con más de 90 días':'')+' · del más antiguo al más nuevo';
+ const b=$('rpBody');
+ if(!RP.ok){b.innerHTML=vacio('Cargando…');return}
+ if(RP.tab==='lista')b.innerHTML=rLista(ab);
+ if(RP.tab==='val')b.innerHTML=listaRep(repItems().filter(it=>it.et.startsWith('Por validar')&&enMio(it.ced)&&busca(it)).sort(peps),'val')||vacio('Nada por validar. Aquí llegan los equipos que el técnico terminó o dictaminó como chatarra, con su foto.');
+ if(RP.tab==='sio')b.innerHTML=rSio();
+ if(RP.tab==='tr')b.innerHTML=rTr();
+ if(RP.tab==='tab')b.innerHTML=rTablero();
+ if(RP.tab==='carga'){b.innerHTML='';if(!$('rpCorte').value)$('rpCorte').value=hoyQ()}
+}
+function cuentaRep(t){const it=repItems();
+ if(t==='val')return it.filter(x=>x.et.startsWith('Por validar')&&enMio(x.ced)).length;
+ if(t==='sio')return it.filter(x=>(x.sio&&!x.sio.ok&&enMio(x.ced))||(x.sioTr&&!x.sioTr.ok&&enMio(x.sioTr.de))).length;
+ if(t==='tr')return new Set(it.filter(x=>x.tr&&((x.tr.est==='Solicitado'&&enMio(x.tr.de))||(x.tr.est==='En tránsito'&&enMio(x.tr.dest)))).map(x=>x.tr.id)).size;return 0}
+function rLista(ab){
+ const cnt={};ab.forEach(it=>cnt[it.et]=(cnt[it.et]||0)+1);
+ const chips='<div class="chips">'+[['','Todas',ab.length]].concat(REP_ABIERTAS.filter(e=>cnt[e]).map(e=>[e,e,cnt[e]])).map(([v,t,n])=>`<button type="button" data-ret="${esc(v)}" aria-pressed="${RP.et===v}">${esc(t)} (${n})</button>`).join('')+'</div>';
+ const v=ab.filter(it=>(!RP.et||it.et===RP.et)&&busca(it)).sort(peps);
+ let sel='';
+ if(puedeVal()){const ds=Object.keys(CED).map(k=>`<option value="${k}">${esc(CED[k])}</option>`).join('');
+  sel=`<details class="box" id="rpTrBox"${RP.sel.size?' open':''}><summary><b>Solicitar traspaso</b> · <b id="rpSelN">${RP.sel.size} seleccionados</b></summary><p class="muted" style="margin:8px 0">Marca los equipos (o «Seleccionar los visibles») y elige a dónde van. La app arma el correo para Juan Carlos; tú lo envías.</p>
+<div class="g"><label>Destino<select id="rpDest">${ds}</select></label><label>Motivo<input id="rpMot" list="dlMot" value="Reparación"></label></div><datalist id="dlMot"><option value="Reparación"><option value="Clasificar chatarra / SINCA"><option value="No hay técnico en el CEDIS"><option value="Necesita refacción que solo hay en Cancún"></datalist>
+<div class="row"><button type="button" class="sec sm" data-rsa>Seleccionar los visibles (${Math.min(v.length,RP.lim)})</button><button type="button" class="sec sm" data-rsn>Quitar selección</button><button type="button" id="rpTrGo"${RP.sel.size?'':' disabled'}>Solicitar traspaso</button></div></details>`}
+ return chips+sel+(listaRep(v,'lista')||vacio(ab.length?'Ningún equipo con ese filtro.':'Sin equipos en reparación. Se llenan con la lista semanal de SIO y con los vales de entrada.'));
+}
+function rSio(){
+ const v=repItems().filter(x=>((x.sio&&!x.sio.ok&&enMio(x.ced))||(x.sioTr&&!x.sioTr.ok&&enMio(x.sioTr.de)))&&busca(x)).sort(peps);
+ if(!v.length)return vacio('Nada pendiente en SIO. Aquí aparece lo validado a piso o a chatarra, y los traspasos autorizados, hasta que marques «Hecho en SIO».');
+ return `<div class="box"><p class="muted" style="margin:0">Haz el movimiento en SIO y márcalo aquí. Si la lista semanal de SIO ya lo trae movido, se cierra solo.</p><div class="row"><button type="button" class="sec sm" data-rcopy>Copiar económicos (${v.length})</button></div></div>`+listaRep(v,'sio');
+}
+function grupos(f){const g={};repItems().filter(x=>x.tr&&f(x)).forEach(x=>(g[x.tr.id]=g[x.tr.id]||[]).push(x));return Object.values(g).map(l=>l.sort(peps)).sort((a,b)=>a[0].tr.ts-b[0].tr.ts)}
+function correoTr(l){const t=l[0].tr,n=l.length;
+ return {asunto:`Solicitud de traspaso de ${n} equipo${n>1?'s':''}: ${CED[t.de]} → ${CED[t.dest]}`,
+  cuerpo:`Buen día, Ing. Juan Carlos.\n\nSolicito su autorización para el traspaso de ${n} equipo${n>1?'s':''} del CEDIS ${CED[t.de]} al CEDIS ${CED[t.dest]}. Motivo: ${t.mot||'reparación'}.\n\n`+
+  l.map((x,i)=>`${i+1}. Eco ${x.eco||'s/n'} · ${[x.modelo,x.serie&&'Serie '+x.serie].filter(Boolean).join(' · ')} · ${x.et} · ${diasRep(x)} días`).join('\n')+
+  `\n\nQuedo en espera de su autorización.\nSeguro de su apoyo, me despido. Saludos.\n${t.por||''}`}}
+function rTr(){
+ const sol=grupos(x=>x.tr.est==='Solicitado'&&enMio(x.tr.de)),ent=grupos(x=>x.tr.est==='En tránsito'&&enMio(x.tr.dest)),sal=grupos(x=>x.tr.est==='En tránsito'&&enMio(x.tr.de)&&!enMio(x.tr.dest));
+ const cab=l=>{const t=l[0].tr;return `<h3>${esc(CED[t.de])} → ${esc(CED[t.dest])} · ${l.length} equipo${l.length>1?'s':''}</h3><p class="muted" style="margin:0">${esc(t.id)} · ${esc(t.mot||'')} · pidió ${esc(t.por)} el ${fh(t.ts)}${t.aut?' · autorizado '+fh(t.aut):''}</p><p class="tm">${l.map(x=>'Eco '+esc(x.eco||x.serie)).join(', ')}</p>`};
+ let h='';
+ if(RP.mail){const m=RP.mail;h+=`<div class="grp" style="box-shadow:0 0 0 3px var(--blue)"><h3>Correo para Juan Carlos</h3><p class="muted" style="margin:0">Asunto: <b>${esc(m.asunto)}</b></p><div id="rpMail">${esc(m.cuerpo)}</div><div class="row"><a class="fbtn" style="text-decoration:none" href="mailto:?subject=${encodeURIComponent(m.asunto)}&body=${encodeURIComponent(m.cuerpo)}">Abrir en el correo</a><button type="button" class="sec sm" data-rmc>Copiar texto</button><button type="button" class="sec sm" data-rmx>Cerrar</button></div></div>`}
+ h+='<h3 style="margin:6px 0 8px">Esperando autorización de Juan Carlos</h3>'+(sol.map(l=>`<div class="grp">${cab(l)}<div class="ra"><button type="button" class="sm" data-rg="trAut" data-g="${esc(l[0].tr.id)}">Juan Carlos ya autorizó: sale en tránsito</button><button type="button" class="sec sm" data-rgm="${esc(l[0].tr.id)}">Ver correo</button><button type="button" class="sec sm" data-rg="trCan" data-g="${esc(l[0].tr.id)}">Cancelar solicitud</button></div></div>`).join('')||vacio('Sin solicitudes pendientes.'));
+ h+='<h3 style="margin:14px 0 8px">En camino a mi CEDIS</h3>'+(ent.map(l=>`<div class="grp">${cab(l)}<div class="ra"><button type="button" class="sm" data-rg="trRec" data-g="${esc(l[0].tr.id)}">Recibí todos</button></div><details><summary class="muted">Recibir uno por uno</summary>${l.map(x=>cardRep(x,'trd')).join('')}</details></div>`).join('')||vacio('Nada en camino.'));
+ if(sal.length)h+='<h3 style="margin:14px 0 8px">Enviados, sin recibir todavía</h3>'+sal.map(l=>`<div class="grp">${cab(l)}</div>`).join('');
+ return h;
+}
+const MOVS=/^(Pasó|Terminado|Dictamen|Validado|Movido|Traspaso recibido)/;
+function rTablero(){
+ const it=repItems(),sem=Date.now()-7*864e5,cols=['Diagnóstico','Lavado','Reparación','Pintura','Por validar'];
+ const fila=c=>{const a=it.filter(x=>x.ced===c),ab=a.filter(x=>REP_ABIERTAS.includes(x.et));
+  return [CED[c],...cols.map(e=>ab.filter(x=>x.et.startsWith(e)).length),ab.length,ab.filter(x=>diasRep(x)>90).length,
+   a.filter(x=>(x.h||[]).some(h=>h.t>=sem&&MOVS.test(h.a))).length,
+   it.filter(x=>(x.sio&&!x.sio.ok&&x.ced===c)||(x.sioTr&&!x.sioTr.ok&&x.sioTr.de===c)).length,
+   it.filter(x=>x.tr&&x.tr.de===c).length,ab.filter(x=>x.nlf).length,ab.filter(x=>x.est==='No aparece en SIO').length,a.filter(x=>x.dif).length]};
+ const F=Object.keys(CED).map(fila).filter(f=>f.slice(1).some(n=>n));
+ const T=F.reduce((s,f)=>s.map((v,i)=>i?v+f[i]:'Total'),Array(F[0]?F[0].length:1).fill(0));
+ const hd=['CEDIS',...cols,'Abiertos','> 90 días','Movidos en 7 días','Por mover en SIO','Traspasos','No lo encuentra','Falta en SIO','Diferencia SIO'];
+ return `<div class="box"><p class="muted" style="margin:0">Equipo abierto por CEDIS y etapa. «Movidos en 7 días» = equipos que avanzaron de etapa esta semana. «Falta en SIO» = equipo que entró por vale y SIO todavía no lo tiene en reparación. «Diferencia SIO» = se marcó como movido en SIO pero la lista semanal lo sigue trayendo en reparación.</p><div class="row"><button type="button" class="sec sm" data-rxls>Descargar Excel de todos los equipos</button></div></div>
+<div class="scroll"><table class="tb"><thead><tr>${hd.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${F.concat(F.length?[T]:[]).map(f=>`<tr>${f.map((v,i)=>`<td${i===7&&v?' class="r"':''}>${i===0&&f===T?'<b>Total</b>':esc(v)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${hd.length}">${vacio('Todavía no hay equipos. Carga la lista de SIO en «Cargar lista SIO».')}</td></tr>`}</tbody></table></div>`;
+}
+function xlsRep(){
+ const rows=repItems().sort((a,b)=>String(a.ced).localeCompare(b.ced)||peps(a,b)).map(x=>{const u=(x.h||[]).slice(-1)[0]||{};return {'CEDIS':CED[x.ced]||x.ced,'Sede SIO':x.sede||'','Almacén':x.alm||'','Económico':x.eco,'Serie':x.serie,'Modelo':x.modelo,'Tipo':x.tipo,'Año':x.anio||'','Etapa':x.et,'Reparación':x.rep||'','Ingreso':x.fing,'Días':diasRep(x),'Origen':x.origen||'','Estatus SIO':x.est||'','Pendiente en SIO':x.sio&&!x.sio.ok?x.sio.t:x.sioTr&&!x.sioTr.ok?'Transferencia '+x.sioTr.de+'→'+x.sioTr.dest:'','Traspaso':x.tr?x.tr.est+' → '+(CED[x.tr.dest]||x.tr.dest):'','No lo encuentra':x.nlf?'Sí':'','Diferencia SIO':x.dif?'Sí':'','Último movimiento':u.a||'','Quién':u.u||'','Fecha':u.t?fh(u.t):''}});
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Reparaciones');dl('Reparaciones '+hoyQ()+'.xlsx',XLSX.write(wb,{bookType:'xlsx',type:'array'}));
+}
+let rpCargando=false;
+async function cargarRep(sil){if(rpCargando&&sil)return;rpCargando=true;
+ try{const j=await api('repLista',{});RP.items={};(j.items||[]).forEach(x=>RP.items[x.k]=x);RP.corte=j.corte||'';RP.ok=true;note(modoPrueba()?MSG_PRUEBA:'');rRepa()}
+ catch(e){if(!e.sesion)note('Sin conexión: se muestra lo último que cargó. Se vuelve a intentar solo.')}finally{rpCargando=false}}
+async function repAcc(keys,acc,d,btn){
+ if(btn){btn.disabled=true;btn.setAttribute('aria-busy','true')}
+ try{const j=await enq(()=>api('repMov',{keys,acc,d:d||{}}));(j.items||[]).forEach(x=>RP.items[x.k]=x);
+  toast(keys.length>1?keys.length+' equipos: '+REP_TXT[acc].toLowerCase():REP_TXT[acc]);return j.items}
+ catch(e){err(e);return null}finally{if(btn){btn.disabled=false;btn.removeAttribute('aria-busy')}rRepa(true)}}
+const v_=$('v-repa');
+v_.addEventListener('click',async e=>{const t=e.target.closest('button,a');if(!t||!v_.contains(t))return;const ds=t.dataset;
+ if(ds.rtab){RP.tab=ds.rtab;RP.lim=40;return rRepa(true)}
+ if('ret' in ds){RP.et=ds.ret;RP.lim=40;return rRepa(true)}
+ if('rmas' in ds){RP.lim+=40;return rRepa(true)}
+ if('rsa' in ds){const ab=repItems().filter(it=>REP_ABIERTAS.includes(it.et)&&enMio(it.ced)&&!it.tr&&(!RP.et||it.et===RP.et)&&busca(it)).sort(peps).slice(0,RP.lim);ab.forEach(it=>RP.sel.add(it.k));return rRepa(true)}
+ if('rsn' in ds){RP.sel.clear();return rRepa(true)}
+ if('rxls' in ds){try{xlsRep()}catch(x){err(x)}return}
+ if('rcopy' in ds){const v=repItems().filter(x=>((x.sio&&!x.sio.ok&&enMio(x.ced))||(x.sioTr&&!x.sioTr.ok&&enMio(x.sioTr.de)))&&busca(x)).sort(peps).map(x=>x.eco||x.serie).join('\n');try{await navigator.clipboard.writeText(v);toast('Económicos copiados')}catch(x){toast('No se pudo copiar')}return}
+ if('rmc' in ds){try{await navigator.clipboard.writeText('Asunto: '+RP.mail.asunto+'\n\n'+RP.mail.cuerpo);toast('Correo copiado')}catch(x){toast('No se pudo copiar')}return}
+ if('rmx' in ds){RP.mail=null;return rRepa(true)}
+ if(ds.rgm){const l=repItems().filter(x=>x.tr&&x.tr.id===ds.rgm).sort(peps);if(l.length){RP.mail=correoTr(l);rRepa(true);scrollTo({top:$('rpBody').offsetTop-10,behavior:'smooth'})}return}
+ if(t.id==='rpTrGo'){const keys=[...RP.sel].filter(k=>RP.items[k]),dest=$('rpDest').value,mot=val('rpMot');
+  if(!keys.length)return toast('Selecciona los equipos');if(keys.some(k=>RP.items[k].ced===dest))return toast('Hay equipos que ya están en '+CED[dest]+'. Elige otro destino o quítalos.');
+  const r=await repAcc(keys,'trSol',{dest,mot},t);if(r){RP.sel.clear();RP.mail=correoTr(r.sort(peps));RP.tab='tr';rRepa(true)}return}
+ if(ds.rg){const keys=repItems().filter(x=>x.tr&&x.tr.id===ds.g).map(x=>x.k);if(!keys.length)return;
+  if(ds.rg==='trCan'&&!confirm('¿Cancelar la solicitud de traspaso de '+keys.length+' equipo(s)?'))return;
+  if(ds.rg==='trAut'&&!confirm('¿Juan Carlos ya autorizó el traspaso de '+keys.length+' equipo(s)? Quedan en tránsito y en «Por mover en SIO».'))return;
+  if(ds.rg==='trAut'||ds.rg==='trCan')RP.mail=null;
+  return repAcc(keys,ds.rg,{},t)}
+ if(ds.ra){const it=RP.items[ds.k];if(!it)return;let d={};
+  if(ds.ra==='dg')return abrirDg(it);
+  if(ds.ra==='dgpdf')return run(()=>pdfDg(it),'Hoja de diagnostico '+it.dg.f);
+  if(ds.ra==='nlf')d={v:!it.nlf};
+  if(ds.ra==='nota'){const n=prompt('Nota para el equipo '+(it.eco||it.serie)+':');if(!n||!n.trim())return;d={n}}
+  if(ds.ra==='rechazo'){const n=prompt('¿Por qué lo regresas? (lo verá el técnico)');if(!n||!n.trim())return;d={n}}
+  if(ds.ra==='sioOk'&&ds.tr)d={tr:1};
+  return repAcc([it.k],ds.ra,d,t)}
+});
+v_.addEventListener('change',async e=>{const t=e.target;
+ if(t.classList.contains('rsel')){t.checked?RP.sel.add(t.dataset.k):RP.sel.delete(t.dataset.k);const b=$('rpTrGo');if(b){b.disabled=!RP.sel.size;$('rpSelN').textContent=RP.sel.size+' seleccionados';if(RP.sel.size)$('rpTrBox').open=true}return}
+ if(t.dataset.rf){const it=RP.items[t.dataset.k],f=t.files&&t.files[0];t.value='';if(!it||!f)return;const lb=t.closest('label');lb.setAttribute('aria-busy','true');
+  try{const lab='Eco '+(it.eco||it.serie)+' · '+(t.dataset.rf==='chat'?'Placa chatarra':'Listo para piso')+' · '+dmy(hoyQ())+' '+hm();
+   const data=await aDataURL(await shrink(f,lab)),j=await api('foto',{cedis:it.ced,fecha:hoyQ(),nombre:lab,data});FOTO.set(j.id,data);
+   await repAcc([it.k],t.dataset.rf,{fotos:[j.id]})}catch(x){err(x)}finally{lb.removeAttribute('aria-busy')}}
+});
+$('rpCed').onchange=e=>{RP.ced=e.target.value;RP.lim=40;rRepa(true)};
+$('rpQ').oninput=e=>{RP.q=e.target.value;RP.lim=40;rRepa(true);$('rpQ').focus()};
+/* carga semanal (admin): sio_activos.csv → filas */
+$('rpFile').onchange=async()=>{const f=$('rpFile').files[0];RP.filas=null;$('rpSubir').disabled=true;$('rpRes').textContent='';if(!f)return;
+ try{const wb=XLSX.read(await f.text(),{type:'string',raw:true}),js=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:'',raw:false});
+  const g=(r,...ks)=>{for(const k of ks){const c=Object.keys(r).find(x=>x.trim().toLowerCase()===k.toLowerCase());if(c&&String(r[c]).trim())return String(r[c]).trim()}return ''};
+  const filas=js.map(r=>({sede:g(r,'CEDIS'),alm:g(r,'Almacén','Almacen'),est:g(r,'Estatus SIO','Estatus'),eco:g(r,'Económico','Economico'),serie:g(r,'Serie'),tipo:g(r,'Tipo equipo','Tipo'),modelo:g(r,'Modelo'),fmov:g(r,'Fecha movimiento').slice(0,10),anio:(g(r,'Año').match(/^\d{4}/)||[''])[0]}))
+   .filter(x=>REP_SEDE[x.sede]&&REP_TIPOS.test(x.tipo)&&(x.eco||x.serie));
+  if(!filas.length)throw new Error('No encontré equipos: revisa que sea sio_activos.csv (columnas CEDIS, Estatus SIO, Económico, Serie, Tipo equipo…)');
+  RP.filas=filas;const rep=filas.filter(x=>x.est==='Reparación').length;
+  $('rpPrev').textContent=filas.length+' equipos de enfriador / conservadora / surtidor en la lista · '+rep+' en Reparación en SIO.';$('rpSubir').disabled=false}
+ catch(x){$('rpPrev').textContent='';err(x)}};
+$('rpSubir').onclick=async()=>{if(!RP.filas)return;const b=$('rpSubir');b.disabled=true;$('rpRes').textContent='Cargando…';
+ try{const j=await enq(()=>api('repCarga',{filas:RP.filas,corte:$('rpCorte').value}));const r=j.res;
+  $('rpRes').textContent=`Listo: ${r.nuevos} nuevos en Diagnóstico · ${r.cerrados} cerrados porque SIO ya los tiene en Disponible o Chatarra · ${r.reabiertos} reabiertos · ${r.actualizados} siguen igual · ${r.sinSio} abiertos en la app que no vienen en la lista`+(r.difSio?` · ${r.difSio} con diferencia en SIO (revisar)`:'');
+  RP.filas=null;$('rpFile').value='';$('rpPrev').textContent='';await cargarRep()}
+ catch(x){$('rpRes').textContent='';err(x);b.disabled=false}};
+
+/* ===================== Hoja de diagnóstico ===================== */
+const DGQ={k:null,corr:''};
+const dgDraftK=k=>'liq-dgdraft-'+k;
+const dgAnt=(fab,anio,fe)=>{const[fy,fm]=fab?fab.split('-').map(Number):[Number(anio)||0,1];if(!fy)return null;const[dy,dm]=(fe||hoyQ()).split('-').map(Number);const m=(dy-fy)*12+(dm-fm);return m<0?null:Math.round(m/12*10)/10};
+(function(){
+ const ck=DG_SEC.map((s,si)=>`<fieldset class="dgs"><legend>${si+1}. ${esc(s.n)}</legend><div class="dgr dgh"><span></span><span>Buen estado</span><span>Requiere</span>${s.c.includes('p')?'<span>Repara</span>':'<span></span>'}</div>`+
+  s.it.map((x,i)=>`<div class="dgr${(s.sp||[]).includes(i)?' gap':''}"><span>${esc(x).replace(/\//g,'/\u200b')}</span>${['b','r','p'].map(c=>s.c.includes(c)?`<input type="number" min="0" max="999" inputmode="numeric" class="c-${c}" data-k="${s.id}_${i}" data-c="${c}" aria-label="${esc(x)}: ${({b:'buen estado',r:'requiere',p:'repara'})[c]}">`:'<span></span>').join('')}</div>`).join('')+'</fieldset>').join('');
+ $('dgCk').innerHTML=ck;
+ $('dgActs').innerHTML=DG_ACT.map((a,i)=>`<label class="chk"><input type="checkbox" value="${i+1}"><span><b>${i+1}.</b> ${esc(a)}</span></label>`).join('');
+ $('dgCar').innerHTML=DG_CAR.map((c,i)=>`<label class="chk"><input type="radio" name="dgcar" value="${i}"><span><b>${esc(DG_SERV[c[0]])}</b> · ${esc(c[1])}</span></label>`).join('')+`<label class="chk"><input type="radio" name="dgcar" value=""><span>Sin servicio (listo para el mercado o solo lavado)</span></label>`;
+})();
+function dgLeer(){
+ const ck={};document.querySelectorAll('#dgCk input').forEach(i=>{const n=Number(i.value);if(n>0)(ck[i.dataset.k]=ck[i.dataset.k]||{})[i.dataset.c]=n});
+ const car=(document.querySelector('input[name=dgcar]:checked')||{}).value;
+ return {mod:val('dgMod'),act0:val('dgAc0'),serie:val('dgSerie'),marca:val('dgMarca'),ced:val('dgCedT'),pu:val('dgPu'),fe:$('dgFe').value,fab:$('dgFab').value,
+  tipo:$('dgTipo').value,otro:val('dgOtro'),ck,act:[...document.querySelectorAll('#dgActs input:checked')].map(i=>Number(i.value)),
+  car:car==null?'':car,l:$('dgL').checked,lv:$('dgLv').checked,n:val('dgN'),obs:val('dgObs')};
+}
+function dgLlenar(g,it){
+ $('dgMod').value=g.mod||it.modelo||'';$('dgAc0').value=g.act0||it.eco||'';$('dgSerie').value=g.serie||it.serie||'';$('dgMarca').value=g.marca||'';
+ $('dgCedT').value=g.ced||it.sede||CED[it.ced]||'';$('dgPu').value=g.pu||'';$('dgFe').value=g.fe||hoyQ();$('dgFe').max=hoyQ();$('dgFab').value=g.fab||'';
+ $('dgTipo').value=g.tipo||'Vertical';$('dgOtro').value=g.otro||'';$('dgOtroL').hidden=$('dgTipo').value!=='Otro';
+ document.querySelectorAll('#dgCk input').forEach(i=>{const v=g.ck&&g.ck[i.dataset.k];i.value=v&&v[i.dataset.c]?v[i.dataset.c]:''});
+ document.querySelectorAll('#dgActs input').forEach(i=>i.checked=(g.act||[]).includes(Number(i.value)));
+ const cr=g.car==null||g.car===''||Number(g.car)<0?'':String(g.car);document.querySelectorAll('input[name=dgcar]').forEach(i=>i.checked=cr===''?(g.l||g.lv)&&i.value==='':i.value===cr);
+ $('dgL').checked=!!g.l;$('dgLv').checked=!!g.lv;$('dgN').value=g.n||SES.nombre||'';$('dgObs').value=g.obs||'';dgAge(it);
+}
+function dgAge(it){const a=dgAnt($('dgFab').value,it&&it.anio,$('dgFe').value);$('dgAge').textContent=a==null?'Antigüedad: captura la fecha de fabricación':'Antigüedad: '+a+' años'+($('dgFab').value?'':' (por la serie, año '+it.anio+')')+(a>10?' · más de 10 años: equipo obsoleto':a>5?' · entre 5 y 10 años: repotenciación o chatarra':' · hasta 5 años: reparación A o B')}
+function abrirDg(it){
+ DGQ.k=it.k;DGQ.corr=it.dg?it.dg.f:'';let g=it.dg||{};
+ try{const dr=JSON.parse(localStorage.getItem(dgDraftK(it.k))||'null');if(dr&&(!it.dg||dr._base===it.dg.f))g=dr}catch(e){}
+ $('dgInfo').textContent='Eco '+(it.eco||'s/n')+' · '+[it.modelo,it.serie&&'Serie '+it.serie].filter(Boolean).join(' · ')+(DGQ.corr?' · corrigiendo '+DGQ.corr+' (conserva el folio)':' · al guardar toma folio nuevo');
+ $('dgGo').textContent=DGQ.corr?'Guardar corrección':'Guardar y asignar folio';
+ dgLlenar(g,it);$('dDg').showModal();$('dDg').scrollTop=0;
+}
+$('dDg').addEventListener('input',e=>{const it=RP.items[DGQ.k];if(!it)return;
+ if(e.target.id==='dgTipo')$('dgOtroL').hidden=e.target.value!=='Otro';
+ if(e.target.id==='dgL'||e.target.id==='dgLv'){if(e.target.checked)document.querySelectorAll('input[name=dgcar]').forEach(i=>i.checked=i.value==='')}
+ if(e.target.name==='dgcar'&&e.target.value!==''){$('dgL').checked=false;$('dgLv').checked=false}
+ if(['dgFab','dgFe'].includes(e.target.id))dgAge(it);
+ try{localStorage.setItem(dgDraftK(DGQ.k),JSON.stringify(Object.assign(dgLeer(),{_base:DGQ.corr})))}catch(x){}});
+$('dgDel').onclick=()=>{try{localStorage.removeItem(dgDraftK(DGQ.k))}catch(e){}const it=RP.items[DGQ.k];if(it)dgLlenar(it.dg||{},it);toast('Se descartó lo capturado sin guardar')};
+$('dgGo').onclick=async()=>{const it=RP.items[DGQ.k];if(!it)return;const g=dgLeer(),c=dgLimpia(g,hoyQ());if(c.e)return toast(c.e);
+ const req=Object.values(c.dg.ck).filter(x=>x.r).length;
+ if(c.dg.s&&c.dg.s!=='C'&&!req&&!confirm('No marcaste nada en «Requiere». El concentrado de refacciones no pedirá nada para este equipo. ¿Guardar así?'))return;
+ const b=$('dgGo');b.disabled=true;
+ try{const j=await enq(()=>api('repDiag',{k:it.k,dg:g,folio:DGQ.corr}));RP.items[j.item.k]=j.item;try{localStorage.removeItem(dgDraftK(it.k))}catch(e){}
+  $('dDg').close();toast('Hoja '+j.item.dg.f+' guardada: '+dgResumen(j.item.dg));rRepa(true)}
+ catch(e){err(e)}finally{b.disabled=false}};
+
+/* PDF: réplica de la hoja de diagnóstico ADC (carta vertical) */
+function pdfDg(it){
+ const g=it.dg;if(!g)throw new Error('El equipo no tiene hoja de diagnóstico');
+ if(!window.jspdf||!window.jspdf.jsPDF)throw new Error('El generador de PDF aún se está cargando, intenta en unos segundos');
+ const d=new window.jspdf.jsPDF({orientation:'portrait',unit:'mm',format:'letter'}),NV=[31,56,120],GR=[214,221,234],X0=9,X1=207,RH=3.8;
+ const T=(t,x,y,o={})=>{d.setFont('helvetica',o.b?'bold':'normal');d.setFontSize(o.s||6.4);d.setTextColor(...(o.c||NV));d.text(String(t),x,y,o.a?{align:o.a}:undefined)};
+ const V=(t,x,y,o={})=>{t=String(t??'');if(!t)return;d.setFont('helvetica','normal');d.setFontSize(o.s||9);d.setTextColor(0);if(o.w)t=d.splitTextToSize(t,o.w)[0];d.text(t,x,y,o.a?{align:o.a}:undefined)};
+ const L=(x1,y,x2)=>{d.setDrawColor(...NV);d.setLineWidth(.25);d.line(x1,y,x2,y)};
+ const BX=(x,y,w,h,v,fill)=>{d.setDrawColor(...NV);d.setLineWidth(.3);if(fill){d.setFillColor(...fill);d.rect(x,y,w,h,'FD')}else d.rect(x,y,w,h);if(v!=null&&v!==''&&v!==0)V(v,x+w/2,y+h-.9,{a:'center',s:8.5})};
+ const R=(x,y,w,h,fill)=>{d.setDrawColor(...NV);d.setLineWidth(.3);if(fill){d.setFillColor(...fill);d.rect(x,y,w,h,'FD')}else d.rect(x,y,w,h)};
+ const ctr=(t,x,y,w,h,o={})=>{const s=o.s||6.4,lh=s*.42;d.setFont('helvetica',o.b?'bold':'normal');d.setFontSize(s);d.setTextColor(...(o.c||NV));const ls=d.splitTextToSize(String(t),w-2);d.text(ls,x+w/2,y+h/2-(ls.length-1)*lh/2+s*.13,{align:'center'})};
+ d.setDrawColor(...NV);d.setLineWidth(.6);d.rect(X0,8,X1-X0,264);
+ // encabezado
+ T('ACTIVOS DE COMERCIALIZACION (ADC)',14,15.5,{b:1,s:8.5});
+ T('HOJA DE DIAGNOSTICO',103,25,{b:1,s:12.5,a:'center'});
+ logo(d,'gepp',133,15.5,11);
+ T('Nº',165,23,{b:1,s:13,c:ROJO});
+ d.setFont('helvetica','normal');d.setFontSize(11.5);d.setTextColor(...ROJO);d.text(g.f,X1-4,23,{align:'right'});
+ // datos del equipo
+ const ant=dgAnt(g.fab,it.anio,g.fe),fab=(g.fab?g.fab.split('-').reverse().join('/'):it.anio?it.anio+' (serie)':'')+(ant!=null?' · '+ant+' años':'');
+ T('MODELO',16,34);L(30,34.8,74);V(g.mod||it.modelo,32,33.6,{w:42});
+ T('CEDIS ORIGEN',78,35);L(97,35.8,139);V(g.ced,98,34.6,{w:41,s:8.5});
+ T('FECHA DIAGNOSTICO',143,36);L(168,36.8,X1-4);V(dmy(g.fe),170,35.6);
+ T('NO. ACTIVO',13,43.5);L(29,44.3,66);V(g.act0||it.eco,31,43.1,{w:35});
+ T('TIPO EQUIPO',68,44);
+ [['VERTICAL',84,97],['HORIZONTAL',108,124],['PASS TROUGH',134,152],['OTRO',163,170]].forEach(([t,x,bx],i)=>{T(t,x,44);BX(bx,40.6,8,4.4,g.tipo===DG_TIPOS[i]?'X':'')});
+ L(179,44.8,X1-4);V(g.otro,180,43.8,{s:7,w:26});T('ESPECIFIQUE',186,47.6,{s:5.3});
+ T('NO. SERIE:',13,53);L(27,53.8,70);V(g.serie||it.serie,29,52.6,{w:41});
+ T('MARCA:',72,53.5);L(82,54.3,108);V(g.marca,84,53.1,{w:24});
+ T('NO. PUERTAS',111,54);L(127,54.8,140);V(g.pu,133,53.6,{a:'center'});
+ T('FECHA FABRICACION:',143,54.5);L(168,55.3,X1-4);V(fab,169,54.1,{s:7.5,w:37});T('(MES/AÑO)',182,58,{s:5.3});
+ T('CHECKLIST CONDICIONES',13,60.5,{s:8.5});
+ // secciones del checklist
+ const ck=g.ck||{};
+ function secc(si,x,y,w,cx){
+  const s=DG_SEC[si],y0=y;T((si+1)+'. '+s.n,x+1.5,y+3.3,{s:6.2});y+=4.5;d.setDrawColor(...NV);d.setLineWidth(.3);d.line(x,y,x+w,y);
+  const cn={b:'Buen estado (Cant.)',r:'Requiere (Cant.)',p:'Repara (Cant.)'};s.c.split('').forEach(c=>T(cn[c],cx[c]+3.5,y+3.2,{s:5.6,a:'center'}));y+=4.4;
+  s.it.forEach((n,i)=>{if((s.sp||[]).includes(i))y+=1.6;T(n.toUpperCase(),x+1.5,y+2.9,{s:5.9});const v=ck[s.id+'_'+i]||{};s.c.split('').forEach(c=>BX(cx[c],y+.1,7,RH-.2,v[c]||''));y+=RH});
+  y+=1.2;R(x,y0,w,y-y0);return y}
+ let yl=62;const cxl={b:66,r:84,p:104};
+ yl=secc(0,11,yl,106,cxl);yl=secc(1,11,yl,106,cxl);yl=secc(2,11,yl,106,cxl);
+ let yr=62;const cxr={b:174,r:194};
+ yr=secc(3,124,yr,82,cxr);yr=secc(4,124,yr,82,cxr);
+ R(125,yr+3,52,4.6,GR);T('LISTO PARA EL MERCADO',127,yr+6.4,{s:6.2});if(g.l)V('X',172,yr+6.6,{s:9});
+ BX(191,yr+2.9,8,4.6,g.lv?'X':'');T('Solo requiere lavado',195,yr+10.8,{s:5.5,a:'center'});
+ T('NOMBRE Y FIRMA',138,yr+17.5);T('DIAGNOSTICADOR',138,yr+21.5);L(161,yr+22.3,X1-4);V(g.n,163,yr+21.3,{s:8.5,w:42});
+ // actividades
+ const yb=Math.max(yl,yr+24)+2;
+ R(11,yb,8,5);R(19,yb,82,5);R(101,yb,9,5);d.setTextColor(0);d.setFont('helvetica','normal');d.setFontSize(7.5);d.text('Item',15,yb+3.6,{align:'center'});d.text('Descripción actividad (Seleccione según requiera)',60,yb+3.6,{align:'center'});
+ DG_ACT.forEach((a,i)=>{const y=yb+5+i*RH,sh=i>=15?GR:null;R(11,y,8,RH,sh);R(19,y,82,RH,sh);R(101,y,9,RH,sh);
+  d.setFont('helvetica','normal');d.setFontSize(5.9);d.setTextColor(...NV);d.text(String(i+1),15,y+2.8,{align:'center'});d.text(a.toUpperCase(),20.2,y+2.8);
+  if((g.act||[]).includes(i+1))V('X',105.5,y+3,{a:'center',s:8.5})});
+ // característica / servicio / antigüedad
+ const x1=113,w1=37,w2=33,w3=22.5,x2=x1+w1,x3=x2+w2;
+ R(x1,yb,w1,5);R(x2,yb,w2,5);R(x3,yb,w3,5);d.setTextColor(0);d.setFontSize(7.5);d.text('Característica Principal',x1+w1/2,yb+3.6,{align:'center'});d.text('Servicio (Indique)',x2+w2/2,yb+3.6,{align:'center'});d.text('Antigüedad',x3+w3/2,yb+3.6,{align:'center'});
+ const y0=yb+5,F=n=>y0+n*RH;
+ const cars=[[0,7],[7,3],[10,1],[11,4],[15,1],[16,3],[19,1]];
+ cars.forEach(([a,n],i)=>{const sh=i>=4?GR:null;R(x1,F(a),w1,n*RH,sh);ctr(DG_CAR[i][1].toUpperCase(),x1,F(a),w1,n*RH,{s:5.8});
+  if(g.car===i){d.setFillColor(...ROJO);d.circle(x1+2.2,F(a)+n*RH/2,1,'F')}});
+ [['A','REPARACION-A',0,7],['B','REPARACION-B',7,4],['R','REPOTENCIACION',11,4],['C','CHATARRA',15,5]].forEach(([s,t,a,n])=>{const sh=s==='C'?GR:null;R(x2,F(a),w2,n*RH,sh);
+  const my=F(a)+n*RH/2;T(t,x2+w2-11,my+1,{s:5.9,a:'right'});BX(x2+w2-9.5,my-2.2,6.5,4.4,g.s===s?'X':'')});
+ [['<= 5 AÑOS',0,11],['>= 5 AÑOS\n<= 10 AÑOS',11,4],['>= 5 AÑOS\n<= 10 AÑOS',15,4],['>= 10 AÑOS',19,1]].forEach(([t,a,n],i)=>{const sh=i>=2?GR:null;R(x3,F(a),w3,n*RH,sh);
+  d.setFont('helvetica','normal');d.setFontSize(5.8);d.setTextColor(...NV);const ls=t.split('\n');d.text(ls,x3+w3/2,F(a)+n*RH/2-(ls.length-1)*1.2+1,{align:'center'})});
+ if(g.obs){T('OBSERVACIONES:',13,y0+20*RH+4.2,{b:1,s:6});V(g.obs,34,y0+20*RH+4.2,{s:7,w:170})}
+ d.setFont('helvetica','normal');d.setFontSize(6.5);d.setTextColor(110);
+ d.text('Generado '+new Date().toLocaleString('es-MX')+' · '+g.f+' · Eco '+(it.eco||it.serie||'')+' · capturó '+(g.por||'')+(g.ts?' el '+fh(g.ts):''),X0,277);
+ return d;
+}
+
+/* ===================== Almacén de refacciones ===================== */
+const AL={refs:[],pct:Object.assign({},REF_PCT_DEF),dem:[],vales:[],sal:{S:{},E:{}},ok:false,tab:'',q:'',lim:60,ciclo:false,ed:null,nv:null,lib:null,libq:{},libEnt:'',cnt:null,mf:'',cer:null,cerq:{}};
+const AL_TABS={con:'Concentrado y pedido',mov:'Movimientos',csg:'Consigna',exi:'Existencias',cat:'Catálogo'};
+const alTabs=()=>SES.rol==='alm'?['mov','csg','exi','con','cat']:['con','mov','csg','exi','cat'];
+const COMPS=DG_SEC.flatMap(s=>s.it.map((n,i)=>[s.id+'_'+i,n]));
+function cicloAl(){const t=pd(hoyQ()),y=t.getFullYear(),m=t.getMonth(),fin=t.getDate()<=20?new Date(y,m,20):new Date(y,m+1,20),ini=new Date(fin.getFullYear(),fin.getMonth()-1,21);return [ymd(ini),ymd(fin)]}
+const alBusca=r=>{const q=AL.q.trim().toUpperCase();return !q||[r.sku,r.desc,r.mod,r.comp?dgNombre(r.comp):''].join(' ').toUpperCase().includes(q)};
+const num=v=>Number(v)||0;
+const alS=s=>AL.sal.S[s]||{disp:0,cons:0,resD:0,resC:0,lots:{}};
+const alRef=s=>AL.refs.find(r=>r.sku===s);
+const alEnt=(k,s)=>num(AL.sal.E[k+'|'+s]);
+const alPend=()=>AL.vales.filter(v=>v.est==='por autorizar');
+const alNum=f=>{const n=Number(String(f).split('-').pop());return n?String(n):f};          // vales en papel: número solo
+const alFol=v=>v.t==='S'||v.t==='E'?(v.t==='S'?'Vale de salida':'Vale de entrada')+' Nº '+alNum(v.f):v.f;
+const alAbiertos=()=>AL.vales.filter(v=>v.t==='S'&&!v.est&&!v.cer);
+const alUnis=c=>c&&typeof unis==='function'?unis(c):[];
+const alDias=fe=>fe?Math.max(0,Math.round((pd(hoyQ())-pd(fe))/864e5)):'';
+function alOver(){AL.refs.forEach(r=>{const x=alS(r.sku);r.disp=x.disp;r.cons=x.cons})}   // la existencia viene de los vales, no del catálogo
+function alDraft(){try{AL.nv?localStorage.setItem('liq-almdraft',JSON.stringify(AL.nv)):localStorage.removeItem('liq-almdraft')}catch(e){}}
+// Facturas que siguen en consigna (o con salidas de emergencia sin regularizar)
+function alLotes(){const F={};Object.keys(AL.sal.S).forEach(s=>{const x=AL.sal.S[s];Object.keys(x.lots).forEach(f=>{const t=x.lots[f];if(t.q>0||t.res>0||(t.sal>0&&!t.lb)){const g=F[f]=F[f]||{fac:f,fe:t.fe,L:[]};if(t.fe&&(!g.fe||t.fe<g.fe))g.fe=t.fe;g.L.push(Object.assign({sku:s},t))}})});
+ return Object.values(F).sort((a,b)=>String(a.fe).localeCompare(String(b.fe)))}
+function concentrado(){
+ const [d1,d2]=cicloAl(),dem=AL.dem.filter(x=>!AL.ciclo||(x.fe>=d1&&x.fe<=d2)),P={},sin={},det=[],usado={};
+ dem.forEach(x=>Object.keys(x.req).forEach(c=>{const n0=x.req[c],r=refPara(AL.refs,c,x.mod);let n=n0,en=0;
+  if(r){const kk=x.k+'|'+r.sku,ya=Math.max(0,alEnt(x.k,r.sku)-(usado[kk]||0));en=Math.min(n0,ya);usado[kk]=(usado[kk]||0)+en;n=almR2(n0-en)}   // lo ya entregado a ese equipo no se vuelve a pedir
+  det.push({x,c,n,n0,en,r});if(!n)return;
+  if(r){const p=P[r.sku]=P[r.sku]||{r,ced:{},tot:0,eq:new Set()};p.ced[x.ced]=(p.ced[x.ced]||0)+n;p.tot+=n;p.eq.add(x.k)}
+  else{const kk=c+'|'+repId(x.mod),q=sin[kk]=sin[kk]||{c,mod:x.mod,n:0,eqs:[]};q.n+=n;q.eqs.push(x.eco||x.serie)}}));
+ AL.refs.forEach(r=>{if(!P[r.sku]&&num(r.min)>0)P[r.sku]={r,ced:{},tot:0,eq:new Set()}});
+ const rows=Object.values(P).map(p=>{const pc=num(AL.pct[p.r.clase]),bu=Math.round(p.tot*pc/100),ex=num(p.r.disp)+num(p.r.cons)+num(p.r.tran),ped=Math.max(0,Math.ceil(p.tot+bu+num(p.r.min)-ex));
+  return Object.assign(p,{pc,bu,ex,ped,imp:p.r.precio!==''&&p.r.precio!=null?Math.round(ped*num(p.r.precio)*100)/100:''})}).sort((a,b)=>(b.ped>0)-(a.ped>0)||b.tot-a.tot||a.r.sku.localeCompare(b.r.sku));
+ return {d1,d2,dem,rows,sin:Object.values(sin).sort((a,b)=>b.n-a.n),det};
+}
+const cedsCon=rows=>Object.keys(CED).filter(c=>rows.some(p=>p.ced[c]));
+const money=n=>n===''?'':'$'+Number(n).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2});
+function rAlm(force){
+ if(S.view!=='alm')return;const a=document.activeElement;if(!force&&a&&a.closest&&a.closest('#alBody'))return;
+ const ts=alTabs(),np=alPend().length;if(!ts.includes(AL.tab))AL.tab=ts[0];
+ $('alTabs').innerHTML=ts.map(t=>`<button type="button" data-atab="${t}" aria-pressed="${t===AL.tab}">${AL_TABS[t]}${t==='csg'&&np?' ('+np+' por autorizar)':''}</button>`).join('');
+ const [d1,d2]=cicloAl();$('alInfo').textContent=AL.refs.length+' refacciones en catálogo · '+AL.dem.length+' equipos con hoja de diagnóstico por reparar · corte del ciclo: '+dmy(d2);
+ const b=$('alBody');if(!AL.ok){b.innerHTML=vacio('Cargando…');return}
+ b.innerHTML=AL.tab==='con'?rCon():AL.tab==='mov'?rMov():AL.tab==='csg'?rCsg():AL.tab==='exi'?rExi():rCat();
+}
+function rCon(){
+ const C=concentrado(),cs=cedsCon(C.rows),ped=C.rows.filter(p=>p.ped>0),imp=ped.reduce((s,p)=>s+(p.imp===''?0:p.imp),0),ent=C.det.reduce((s,x)=>s+x.en,0);
+ const k=(n,t)=>`<div><b>${n}</b><span>${t}</span></div>`;
+ let h=`<div class="box"><p class="muted" style="margin:0 0 8px">Junta lo que piden las hojas de diagnóstico de <b>todos los CEDIS</b> (columna «Requiere» de los equipos que siguen en diagnóstico, lavado o reparación; sin chatarra), <b>menos lo que el almacén ya le entregó a cada equipo</b> con vale de salida. Le suma el % de emergencia de su clase (A ${AL.pct.A}% · B ${AL.pct.B}% · C ${AL.pct.C}%) y el mínimo, y le resta lo que hay en el almacén de Cancún (disponible + consigna + tránsito). Cuando un equipo pasa a pintura o a piso, sale del cálculo.</p>
+<label class="chk"><input type="checkbox" id="alCiclo"${AL.ciclo?' checked':''}><span>Solo hojas del ciclo <b>${dmy(C.d1)} al ${dmy(C.d2)}</b> (corte día 20)</span></label>
+<div class="row"><button type="button" data-axls>Descargar Excel del pedido (corte ${dmy(C.d2)})</button></div></div>
+<div class="akp">${k(C.dem.length,'Equipos con hoja por reparar')}${k(C.det.reduce((s,x)=>s+x.n,0),'Piezas por surtir')}${ent?k(ent,'Ya entregadas a esos equipos'):''}${k(ped.length,'Refacciones a pedir')}${k(C.sin.length,'Componentes sin código')}${imp?k(money(imp),'Importe estimado'):''}</div>`;
+ const v=C.rows.filter(p=>alBusca(p.r));
+ h+=`<h3 style="margin:14px 0 8px">Pedido sugerido</h3>`+(v.length?`<div class="scroll"><table class="tb"><thead><tr><th>SKU</th><th>Descripción</th><th>Clase</th>${cs.map(c=>`<th>${c}</th>`).join('')}<th>Total</th><th>+ Emerg.</th><th>Mín.</th><th>Hay</th><th>Pedir</th>${imp?'<th>Importe</th>':''}</tr></thead><tbody>`+
+  v.map(p=>`<tr><td><b>${esc(p.r.sku)}</b></td><td>${esc(p.r.desc)}</td><td>${p.r.clase}</td>${cs.map(c=>`<td>${p.ced[c]||''}</td>`).join('')}<td><b>${p.tot}</b></td><td>${p.bu||''}</td><td>${num(p.r.min)||''}</td><td>${p.ex}</td><td${p.ped?' class="r"':''}><b>${p.ped}</b></td>${imp?`<td>${money(p.imp)}</td>`:''}</tr>`).join('')+'</tbody></table></div>'
+  :vacio(AL.refs.length?'Ninguna hoja de diagnóstico pide refacciones del catálogo todavía.':'El catálogo está vacío. Dalo de alta en «Catálogo» (o carga el de prueba).'));
+ if(C.sin.length)h+=`<h3 style="margin:14px 0 4px">Sin código en el catálogo</h3><p class="muted" style="margin:0 0 8px">Las hojas piden estas piezas pero no hay refacción dada de alta para ese componente y modelo. Dalas de alta en «Catálogo» para que entren al pedido.</p><div class="scroll"><table class="tb"><thead><tr><th>Componente</th><th>Modelo</th><th>Piezas</th><th>Equipos</th></tr></thead><tbody>`+
+  C.sin.map(q=>`<tr><td>${esc(dgNombre(q.c))}</td><td>${esc(q.mod||'(sin modelo)')}</td><td><b>${q.n}</b></td><td>${esc(q.eqs.slice(0,8).join(', '))}${q.eqs.length>8?' …':''}</td></tr>`).join('')+'</tbody></table></div>';
+ return h;
+}
+/* ---- Movimientos: vales de salida y entrada ---- */
+const AL_COL={S:'#b26a00',E:'#2e7d32',L:'#0d7680',A:'#6d4c41'};
+const alEst=v=>v.est==='por autorizar'?'<span class="tag" style="background:#e65100">Por autorizar</span>':v.est==='rechazada'?'<span class="tag" style="background:var(--red)">Rechazada</span>':v.est==='anulada'?'<span class="tag" style="background:#777">Anulada</span>':'';
+function alLin(l,v,i){const r=alRef(l.sku),dv=v.cer?num(v.cer.dev[i]):null;return `<li><b>${esc(l.sku)}</b> ${esc(r?r.desc:'')} · <b>${v.t==='A'&&l.q>0?'+':''}${l.q}</b> ${esc(r?r.uni:'')}${dv!=null?' · devolvió '+dv+' · <b>utilizó '+almR2(l.q-dv)+'</b>':''}${l.o==='c'?' · <b>de consigna '+esc(l.fac)+'</b>':''}${l.ore?' · ORE '+esc(l.ore):''}${l.eco?' · equipo '+esc(l.eco):''}${l.hd?' ('+esc(l.hd)+')':''}</li>`}
+function alCerForm(v){return `<div class="box" style="background:var(--bg);margin:8px 0 0"><b>Cerrar vale: ¿cuánto devolvió ${esc(v.rec)}?</b><p class="muted" style="margin:4px 0 8px">Lo devuelto regresa a disponible con su vale de entrada. Utilizada = entregada − devuelta. Si usó todo, deja 0.</p>
+<div class="scroll"><table class="tb"><thead><tr><th>Código</th><th>Entregada</th><th>Devuelta</th><th>Utilizada</th></tr></thead><tbody>${v.L.map((l,i)=>{const d=num(AL.cerq[i]);return `<tr><td><b>${esc(l.sku)}</b><div class="muted">${esc((alRef(l.sku)||{}).desc||'')}</div></td><td>${l.q}</td><td><input type="number" min="0" max="${l.q}" step="any" inputmode="decimal" style="max-width:76px" data-cd="${i}" value="${esc(AL.cerq[i]??'0')}"></td><td data-cu="${i}">${almR2(l.q-d)}</td></tr>`}).join('')}</tbody></table></div>
+<div class="row"><button type="button" id="alCerGo" data-f="${esc(v.f)}">Cerrar vale</button><button type="button" class="sec" data-acerx>Cancelar</button></div></div>`}
+function alCard(v){const ad=SES.rol==='admin';
+ const sub=[dmy(v.fe)+(v.hs?' '+esc(v.hs):''),'registró '+esc(v.por),v.t==='S'?'técnico <b>'+esc(v.rec)+'</b> → '+esc(CED[v.ced]||v.ced):'',v.uni?'unidad '+esc(v.uni)+(v.pla?' ('+esc(v.pla)+')':''):'',v.ref?'devolución del vale de salida Nº '+esc(alNum(v.ref)):'',v.t==='E'?esc(ALM_SUB[v.sub]||'')+(v.fac?' · factura '+esc(v.fac):'')+(v.prov?' · '+esc(v.prov):'')+(v.rec?' · '+esc(v.rec):''):'',v.t==='L'?'factura '+esc(v.fac)+' · entrada '+esc(v.ent):''].filter(Boolean).join(' · ');
+ const ab=v.t==='S'&&!v.est&&!v.cer,ok2=SES.rol==='alm'||ad;
+ return `<div class="alr"${v.est==='por autorizar'?' style="border-left-color:#e65100"':ab?' style="border-left-color:var(--amb)"':''}><div><b>${esc(alFol(v))}</b> <span class="tag" style="background:${AL_COL[v.t]}">${esc(ALM_T[v.t])}</span> ${alEst(v)}${ab?' <span class="tag" style="background:#8d6e00">Abierto</span>':v.cer?' <span class="tag" style="background:#2e7d32">Cerrado</span>':''}<p class="muted" style="margin:2px 0">${sub}</p><ul style="margin:4px 0;padding-left:18px">${v.L.map((l,i)=>alLin(l,v,i)).join('')}</ul>${v.obs?'<p class="muted" style="margin:0">Obs.: '+esc(v.obs)+'</p>':''}${v.aut?'<p class="muted" style="margin:0">'+(v.aut.ok?'Autorizó ':'Rechazó ')+esc(v.aut.por)+' · '+fh(v.aut.ts)+(v.aut.mot?' · '+esc(v.aut.mot):'')+'</p>':''}${v.an?'<p class="muted" style="margin:0">Anuló '+esc(v.an.por)+' · '+fh(v.an.ts)+' · '+esc(v.an.mot)+'</p>':''}${v.cer?'<p class="muted" style="margin:0">Cerró '+esc(v.cer.por)+' · '+fh(v.cer.ts)+(v.cer.re?' · devolución en vale de entrada Nº '+esc(alNum(v.cer.re)):' · sin devolución')+'</p>':''}${AL.cer===v.f?alCerForm(v):''}</div>
+<div class="ra"><button type="button" class="sec sm" data-apdf="${esc(v.f)}">PDF</button>${ab&&ok2&&AL.cer!==v.f?`<button type="button" class="sm" data-acer="${esc(v.f)}">Cerrar vale (regresó el técnico)</button>`:''}${ad&&v.est==='por autorizar'?`<button type="button" class="sm" data-aaut="${esc(v.f)}">Autorizar salida</button><button type="button" class="sec sm" data-arech="${esc(v.f)}">Rechazar</button>`:''}${ad&&!v.est&&!v.cer&&!v.ref?`<button type="button" class="sec sm" data-aanu="${esc(v.f)}">Anular</button>`:''}</div></div>`}
+function rMov(){
+ const p=alPend(),ad=SES.rol==='admin';let h='';
+ if(p.length)h+=`<div class="box" style="border-left:6px solid #e65100"><b>${p.length} salida${p.length===1?'':'s'} de consigna por autorizar</b><p class="muted" style="margin:4px 0 0">${ad?'Autorízalas o recházalas en la pestaña «Consigna».':'Esperan la autorización de Adrián. No entregues la pieza hasta que se autorice.'}</p></div>`;
+ if(AL.nv)return h+rNv();
+ h+=`<div class="box"><div class="row"><button type="button" data-anv="S">Nuevo vale de salida</button><button type="button" data-anv="E">Nuevo vale de entrada</button></div><p class="muted" style="margin:8px 0 0">La existencia <b>solo cambia con estos vales</b>. Las compras entran a <b>consigna</b> y no se tocan hasta que se libera su factura (pestaña «Consigna»). El conteo físico está en «Existencias».</p></div>`;
+ const ab=alAbiertos().length;if(ab)h+=`<p class="muted" style="margin:0 0 8px"><b>${ab} vale${ab===1?'':'s'} de salida abierto${ab===1?'':'s'}</b>: ciérralos cuando regrese el técnico, con lo que devolvió.</p>`;
+ const q=AL.q.trim().toUpperCase(),v=AL.vales.filter(v=>(!AL.mf||(AL.mf==='X'?v.t==='S'&&!v.est&&!v.cer:v.t===AL.mf))&&(!q||[v.f,alNum(v.f),v.uni,v.pla,v.rec,v.fac,v.ent,v.obs,v.por].concat(v.L.map(l=>l.sku+' '+(l.eco||'')+' '+(l.hd||'')+' '+(l.ore||''))).join(' ').toUpperCase().includes(q))).sort((a,b)=>b.ts-a.ts);
+ h+=`<div class="chips">${[['','Todos'],['X','Salidas abiertas'],['S','Salidas'],['E','Entradas'],['L','Liberaciones'],['A','Ajustes']].map(([k,t])=>`<button type="button" data-amf="${k}" aria-pressed="${AL.mf===k}">${t}</button>`).join('')}</div>`;
+ h+=v.length?v.slice(0,AL.lim).map(alCard).join('')+(v.length>AL.lim?`<div class="row"><button type="button" class="sec" data-amas>Ver más (quedan ${v.length-AL.lim})</button></div>`:''):vacio('Sin movimientos'+(AL.q||AL.mf?' con ese filtro':' todavía')+'. Se muestran los últimos 120 días.');
+ return h+(AL.vales.length?`<div class="row"><button type="button" class="sec" data-amxls>Descargar movimientos en Excel</button></div>`:'');
+}
+const alEqOpts=sel=>'<option value="">(sin equipo)</option>'+AL.dem.slice().sort((a,b)=>String(a.ced).localeCompare(b.ced)||String(a.eco).localeCompare(String(b.eco))).map(x=>`<option value="${esc(x.k)}"${sel===x.k?' selected':''}>${esc((x.eco||x.serie)+' · '+(x.mod||'')+' · '+x.ced+' · '+x.f)}</option>`).join('');
+function alUsado(n,skip){const U={};n.L.forEach((l,i)=>{if(i===skip||!l.sku)return;const k=l.sku+'|'+(l.o==='c'?l.fac:'');U[k]=(U[k]||0)+num(l.q)});return U}
+function alSrcOpts(l,i){const x=alS(l.sku),U=alUsado(AL.nv,i),o=[`<option value="d"${l.o!=='c'?' selected':''}>Disponible (${almR2(x.disp-x.resD-(U[l.sku+'|']||0))})</option>`];
+ Object.keys(x.lots).forEach(f=>{const t=x.lots[f],q=almR2(t.q-t.res-(U[l.sku+'|'+f]||0));if(q>0||(l.o==='c'&&l.fac===f))o.push(`<option value="c|${esc(f)}"${l.o==='c'&&l.fac===f?' selected':''}>Consigna fact. ${esc(f)} (${q}) · con autorización</option>`)});return o.join('')}
+const alTecs=()=>[...new Set(AL.vales.filter(v=>v.t==='S'||v.sub==='dev').map(v=>v.rec).filter(Boolean))].slice(0,40);
+function rNv(){const n=AL.nv,S_=n.t==='S',sub=n.sub||'compra';
+ const F=(k,t,x)=>`<label>${t}<input data-nf="${k}" value="${esc(n[k]||'')}"${x||''}></label>`;
+ let h=`<div class="box" id="alNv"><h3 style="margin-top:0">${S_?'Nuevo vale de salida de refacciones':'Nuevo vale de entrada de refacciones'}</h3><p class="muted" style="margin:0 0 8px">El número de vale se asigna al guardar. Lo capturado se queda guardado en este celular hasta que lo mandes.</p><div class="g">`;
+ const U=alUnis(n.ced||'CUN');
+ if(S_)h+=F('rec','Nombre del técnico',' list="alTecs"')+`<label>CEDIS destino<select data-nf="ced"><option value="">(elige)</option>${Object.keys(CED).map(c=>`<option value="${c}"${n.ced===c?' selected':''}>${CED[c]}</option>`).join('')}</select></label>`;
+ else{h+=`<label>Tipo de entrada<select data-nf="sub">${Object.keys(ALM_SUB).map(k=>`<option value="${k}"${sub===k?' selected':''}>${ALM_SUB[k]}</option>`).join('')}</select></label>`;
+  if(sub==='compra')h+=F('fac','Factura o remisión')+F('prov','Proveedor');
+  h+=F('rec',sub==='dev'?'Nombre del técnico (devuelve)':'Entrega (opcional)',sub==='dev'?' list="alTecs"':'')}
+ if(S_||sub==='dev')h+=F('uni','No. unidad',' list="alUnis"')+F('pla','Placas');
+ h+=`<label>${S_?'Hora de salida':'Hora'}<input type="time" data-nf="hs" value="${esc(n.hs||'')}"></label></div>`;
+ h+=`<datalist id="alUnis">${U.map(u=>`<option value="${esc(u.n)}">${esc(u.pl)}</option>`).join('')}</datalist>`;
+ h+=`<label>Observaciones${S_?' (obligatorio si alguna pieza no va a un equipo)':''}<textarea data-nf="obs" rows="2">${esc(n.obs||'')}</textarea></label>`;
+ if(S_)h+=`<div class="box" style="background:var(--bg);margin:10px 0"><label>Surtir la hoja de diagnóstico de un equipo<select id="alEq">${alEqOpts(n.eq)}</select></label><div class="row"><button type="button" class="sec sm" data-aeq>Agregar lo que pide su hoja</button></div><p class="muted" style="margin:6px 0 0">Pone las piezas que el técnico marcó en «Requiere», menos lo que ya se le entregó a ese equipo.</p></div>`;
+ if(!S_&&sub==='compra')h+=`<p class="muted"><b>Todo lo que entra por compra queda en consigna</b> con esta factura y no se puede sacar hasta que se libere.</p>`;
+ if(S_&&n.L.some(l=>l.o==='c')&&SES.rol!=='admin')h+=`<p style="color:#e65100;font-weight:700">Lleva piezas de consigna: al guardar se separan en otro vale que queda POR AUTORIZAR y no se entregan hasta que Adrián lo autorice. Lo de disponible sale normal.</p>`;
+ h+=n.L.map((l,i)=>{const r=alRef(l.sku),x=alS(l.sku);return `<div class="alr"><div><div class="g"><label>Refacción (SKU)<input data-li="${i}" data-lf="sku" list="alSkus" value="${esc(l.sku||'')}" autocomplete="off"></label><label>Cantidad<input data-li="${i}" data-lf="q" type="number" min="0" step="any" inputmode="decimal" value="${esc(l.q??'')}"></label>
+${S_&&r?`<label>Sale de<select data-li="${i}" data-lf="src">${alSrcOpts(l,i)}</select></label>`:''}${S_||sub==='dev'?`<label>Equipo<select data-li="${i}" data-lf="k">${alEqOpts(l.k)}</select></label>`:''}${S_||sub==='dev'?`<label>Folio ORE (servicio en campo)<input data-li="${i}" data-lf="ore" value="${esc(l.ore||'')}"></label>`:''}${!S_&&sub==='recu'?`<label>Equipo de donde se recuperó<input data-li="${i}" data-lf="eco" value="${esc(l.eco||'')}" placeholder="Económico o serie"></label>`:''}</div>
+<p class="muted" style="margin:4px 0 0">${r?esc(r.desc)+' · '+esc(r.uni)+' · disponible '+almR2(x.disp-x.resD)+(x.cons?' · en consigna '+x.cons:''):l.sku?'<b style="color:var(--red)">No está en el catálogo</b>':'Escribe o elige el SKU'}</p></div><div class="ra"><button type="button" class="sec sm" data-ldel="${i}">Quitar</button></div></div>`}).join('');
+ h+=`<div class="row"><button type="button" class="sec" data-ladd>Agregar renglón</button></div>
+<div class="row"><button type="button" id="alNvGo">Guardar vale</button><button type="button" class="sec" data-anvx>Cancelar</button></div></div>
+<datalist id="alSkus">${AL.refs.map(r=>`<option value="${esc(r.sku)}">${esc(r.desc)}</option>`).join('')}</datalist><datalist id="alTecs">${alTecs().map(t=>`<option value="${esc(t)}">`).join('')}</datalist>`;
+ return h}
+function alSurtir(k){const x=AL.dem.find(z=>z.k===k);if(!x)return toast('Elige un equipo');const n=AL.nv;if(!n.ced)n.ced=x.ced;n.eq=k;
+ n.L=n.L.filter(l=>l.sku||l.q);const sin=[];let add=0;
+ Object.keys(x.req).forEach(c=>{const r=refPara(AL.refs,c,x.mod);if(!r){sin.push(dgNombre(c));return}
+  const ya=n.L.filter(l=>l.k===k&&l.sku===r.sku).reduce((s,l)=>s+num(l.q),0),q=almR2(x.req[c]-alEnt(k,r.sku)-ya);if(q<=0)return;
+  const U=alUsado(n,-1),s=alS(r.sku),dd=almR2(s.disp-s.resD-(U[r.sku+'|']||0));let o='d',fac='';
+  if(dd<q){const f=Object.keys(s.lots).find(f=>almR2(s.lots[f].q-s.lots[f].res-(U[r.sku+'|'+f]||0))>=q);if(f){o='c';fac=f}}
+  n.L.push({sku:r.sku,q,o,fac,k});add++});
+ if(!n.L.length)n.L.push({});alDraft();rAlm(true);
+ toast(add?add+' refacción'+(add===1?'':'es')+' agregada'+(add===1?'':'s')+(sin.length?' · sin código: '+sin.join(', '):''):sin.length?'Sin código en el catálogo: '+sin.join(', '):'A ese equipo ya se le entregó todo lo que pide su hoja')}
+/* ---- Consigna ---- */
+function rCsg(){const ad=SES.rol==='admin',p=alPend(),G=alLotes();
+ let h=`<div class="box"><p class="muted" style="margin:0">Lo que está en <b>consigna</b> ya llegó al almacén, pero su factura todavía no tiene entrada: <b>no se toca</b>. Cuando Juan Carlos le dé entrada a la factura, Nico registra aquí la liberación con el número de entrada y pasa a disponible. En una emergencia se puede sacar de consigna <b>solo con autorización de Adrián</b>; queda pendiente de regularizar hasta que se libere su factura.</p></div>`;
+ h+=`<h3 style="margin:14px 0 8px">Salidas de consigna por autorizar (${p.length})</h3>`+(p.length?p.map(alCard).join(''):vacio('Ninguna.'));
+ h+=`<h3 style="margin:14px 0 8px">En consigna por factura (${G.length})</h3>`;
+ h+=G.length?G.map(g=>{const tot=almR2(g.L.reduce((s,t)=>s+t.q,0)),em=g.L.filter(t=>t.sal>0&&!t.lb),d=alDias(g.fe),lib=AL.lib===g.fac;
+  return `<div class="alr" style="border-left-color:${d>30?'var(--red)':'#e65100'}"><div><b>Factura ${esc(g.fac)}</b> · llegó ${dmy(g.fe)}${d!==''?' · <b>'+d+' día'+(d===1?'':'s')+'</b> en consigna':''}<p class="muted" style="margin:2px 0">${tot} en consigna${em.length?' · <b style="color:var(--red)">'+em.length+' con salida de emergencia sin regularizar</b>':''}</p>
+<div class="scroll"><table class="tb"><thead><tr><th>SKU</th><th>Llegó</th><th>Salió (emerg.)</th><th>Reservado</th><th>En consigna</th>${lib?'<th>Liberar</th>':''}</tr></thead><tbody>${g.L.map(t=>`<tr><td><b>${esc(t.sku)}</b><div class="muted">${esc((alRef(t.sku)||{}).desc||'')}</div></td><td>${t.ent}</td><td${t.sal?' class="r"':''}>${t.sal||''}</td><td>${t.res||''}</td><td><b>${t.q}</b></td>${lib?`<td><input type="number" min="0" step="any" inputmode="decimal" style="max-width:80px" data-lq="${esc(t.sku)}" value="${esc(AL.libq[t.sku]??almR2(t.q-t.res))}"></td>`:''}</tr>`).join('')}</tbody></table></div>
+${lib?`<label>Número de entrada que se le dio a la factura<input id="alLibEnt" value="${esc(AL.libEnt)}"></label><div class="row"><button type="button" id="alLibGo" data-fac="${esc(g.fac)}">Guardar liberación</button><button type="button" class="sec" data-alibx>Cancelar</button></div>`:''}</div>
+${lib?'':`<div class="ra"><button type="button" class="sm" data-alib="${esc(g.fac)}">Registrar liberación</button></div>`}</div>`}).join(''):vacio('No hay nada en consigna.');
+ return h}
+/* ---- Existencias y conteo físico ---- */
+function alDifs(){const c=AL.cnt;return c?Object.keys(c.c).filter(s=>c.c[s]!==''&&c.c[s]!=null&&alRef(s)&&almR2(num(c.c[s])-alS(s).disp)!==0):[]}
+function rExi(){
+ if(!AL.refs.length)return vacio('El catálogo está vacío. Primero da de alta las refacciones en «Catálogo».');
+ const cnt=AL.cnt,v=AL.refs.filter(alBusca).sort((a,b)=>a.sku.localeCompare(b.sku)),dif=alDifs(),ok=SES.rol==='alm'||SES.rol==='admin';
+ let h=`<div class="box"><p class="muted" style="margin:0">Existencia del almacén de Cancún, calculada con los vales. <b>Disponible</b>: se puede dar salida. <b>Consigna</b>: factura sin entrada, no se toca. <b>Reservado</b>: salidas de consigna por autorizar. <b>Tránsito</b>: pedido que no ha llegado (se cambia en «Catálogo»). En rojo: abajo del mínimo.</p>
+${ok?`<div class="row">${cnt?'':'<button type="button" data-acnt>Capturar conteo físico</button>'}<button type="button" class="sec" data-acfmt>Formato de conteo (Excel)</button><label class="fbtn">Subir conteo<input type="file" id="alCntFile" accept=".xlsx,.xls,.csv" hidden></label></div>`:''}</div>`;
+ if(cnt)h+=`<div class="box" style="border-left:6px solid #e65100"><b>Conteo físico del disponible</b><p class="muted" style="margin:4px 0 8px">Escribe lo que contaste en la columna «Contado»; deja en blanco lo que no contaste. Las diferencias se registran como un ajuste con folio AJ que ve Adrián. La primera vez sirve como carga inicial.</p><label>Motivo<input id="alCntMot" value="${esc(cnt.mot||'')}" placeholder="Carga inicial / Conteo físico mensual"></label><div class="row"><button type="button" id="alCntGo"${dif.length?'':' disabled'}>Registrar ajuste (${dif.length} diferencia${dif.length===1?'':'s'})</button><button type="button" class="sec" data-acntx>Cancelar conteo</button></div></div>`;
+ h+=`<div class="scroll"><table class="tb"><thead><tr><th>SKU</th><th>Descripción</th><th>Disponible</th><th>Consigna</th><th>Reservado</th><th>Tránsito</th><th>Mín.</th>${cnt?'<th>Contado</th><th>Dif.</th>':''}</tr></thead><tbody>`+
+  v.slice(0,AL.lim).map(r=>{const x=alS(r.sku),bajo=num(r.min)&&x.disp<num(r.min),c=cnt?cnt.c[r.sku]:undefined,df=c!=null&&c!==''?almR2(num(c)-x.disp):0;
+   return `<tr><td><b>${esc(r.sku)}</b></td><td>${esc(r.desc)}</td><td${bajo?' class="r"':''}><b>${x.disp}</b></td><td>${x.cons||''}</td><td>${almR2(x.resD+x.resC)||''}</td><td>${num(r.tran)||''}</td><td>${num(r.min)||''}</td>${cnt?`<td><input type="number" min="0" step="any" inputmode="decimal" style="max-width:80px" data-acs="${esc(r.sku)}" value="${esc(c??'')}"></td><td data-acd="${esc(r.sku)}"${df?' class="r"':''}>${df?(df>0?'+':'')+df:''}</td>`:''}</tr>`}).join('')+'</tbody></table></div>'+
+  (v.length>AL.lim?`<div class="row"><button type="button" class="sec" data-amas>Ver más (quedan ${v.length-AL.lim})</button></div>`:'');
+ return h}
+function rCat(){
+ const ad=SES.rol==='admin',e=AL.ed||{},v=AL.refs.filter(alBusca).sort((a,b)=>a.sku.localeCompare(b.sku));
+ const ops='<option value="">(sin componente)</option>'+COMPS.map(([k,n])=>`<option value="${k}"${e.comp===k?' selected':''}>${esc(n)}</option>`).join('');
+ let h=`<details class="box" id="alForm"${AL.ed?' open':''}><summary><b>${AL.ed&&AL.ed.sku?'Editar '+esc(AL.ed.sku):'Nueva refacción'}</b></summary>
+<p class="muted" style="margin:8px 0">El <b>componente</b> liga la refacción con la hoja de diagnóstico. En <b>modelos</b> pon a qué modelos le queda, separados por coma (basta el inicio: «CLH-60» cubre «CLH-60-3P HC»); «*» o vacío = le queda a todos. La existencia no se captura aquí: entra con vales.</p>
+<div class="g"><label>SKU / código<input id="afSku" value="${esc(e.sku||'')}"${e.sku?' readonly':''}></label><label>Descripción<input id="afDesc" value="${esc(e.desc||'')}"></label>
+<label>Componente de la hoja<select id="afComp">${ops}</select></label><label>Modelos<input id="afMod" value="${esc(e.mod||'')}" placeholder="* o CLH-60, CLH-38"></label>
+<label>Clase<select id="afCla">${['A','B','C'].map(c=>`<option${(e.clase||'B')===c?' selected':''}>${c}</option>`).join('')}</select></label><label>Unidad<input id="afUni" value="${esc(e.uni||'pza')}"></label>
+<label>Precio unitario (opcional)<input id="afPre" type="number" min="0" step="any" inputmode="decimal" value="${esc(e.precio??'')}"></label><label>Mínimo en almacén<input id="afMin" type="number" min="0" step="any" inputmode="decimal" value="${esc(e.min??'')}"></label>
+<label>En tránsito (pedido sin llegar)<input id="afTran" type="number" min="0" step="any" inputmode="decimal" value="${esc(e.tran??'')}"></label></div>
+<div class="row"><button type="button" id="afGo">Guardar refacción</button><button type="button" class="sec" data-anew>Limpiar</button>${ad&&e.sku?'<button type="button" class="sec" data-adel>Borrar del catálogo</button>':''}</div></details>`;
+ h+=`<div class="box"><h3>% de emergencia por clase</h3><p class="muted" style="margin:4px 0 8px">Se suma a lo que piden los diagnósticos para no quedar justos. A = alta rotación y barata (sellos, lámparas, micromotores); B = intermedia (parrillas, jaladeras); C = cara y lenta (compresores, evaporadores, puertas).</p>
+<div class="g">${['A','B','C'].map(c=>`<label>Clase ${c} (%)<input id="aPct${c}" type="number" min="0" max="200" inputmode="numeric" value="${AL.pct[c]}"${ad?'':' disabled'}></label>`).join('')}</div>${ad?'<div class="row"><button type="button" class="sec" data-apct>Guardar %</button></div>':''}</div>
+<div class="box"><h3>Excel</h3><p class="muted" style="margin:4px 0 8px">Descarga el catálogo, llénalo o corrígelo en Excel y súbelo: agrega los SKU nuevos y actualiza los que ya existen (columnas: sku, descripcion, componente, modelos, clase, unidad, precio, minimo, transito). La existencia no se carga por aquí: usa el conteo físico en «Existencias».</p>
+<div class="row"><button type="button" class="sec" data-acxls>Descargar catálogo</button><label class="fbtn">Subir Excel<input type="file" id="alFile" accept=".xlsx,.xls,.csv" hidden></label>${ad?'<button type="button" class="sec" data-aprb>Cargar catálogo de prueba (Criotec)</button>':''}</div></div>`;
+ h+=v.length?`<div class="scroll"><table class="tb"><thead><tr><th>SKU</th><th>Descripción</th><th>Componente</th><th>Modelos</th><th>Clase</th><th>Unidad</th><th>Precio</th><th>Mín.</th><th></th></tr></thead><tbody>`+
+  v.slice(0,AL.lim).map(r=>`<tr><td><b>${esc(r.sku)}</b></td><td>${esc(r.desc)}</td><td>${esc(r.comp?dgNombre(r.comp):'—')}</td><td>${esc(r.mod||'*')}</td><td>${r.clase}</td><td>${esc(r.uni)}</td><td>${money(r.precio===''?'':num(r.precio))}</td><td>${num(r.min)||''}</td><td><button type="button" class="sec sm" data-aed="${esc(r.sku)}">Editar</button></td></tr>`).join('')+'</tbody></table></div>'+
+  (v.length>AL.lim?`<div class="row"><button type="button" class="sec" data-amas>Ver más (quedan ${v.length-AL.lim})</button></div>`:'')
+  :vacio(AL.refs.length?'Ninguna refacción con esa búsqueda.':'Catálogo vacío.');
+ return h;
+}
+let alCargando=false;
+function alTomar(j){if(j.refs)AL.refs=j.refs;if(j.pct)AL.pct=j.pct;if(j.dem)AL.dem=j.dem;if(j.vales)AL.vales=j.vales;if(j.sal)AL.sal=j.sal;alOver()}
+async function cargarAlm(sil){if(alCargando&&sil)return;alCargando=true;
+ try{const j=await api('refLista',{});alTomar(j);AL.ok=true;note(modoPrueba()?MSG_PRUEBA:'');rAlm()}
+ catch(e){if(!e.sesion)note('Sin conexión: se muestra lo último que cargó. Se vuelve a intentar solo.')}finally{alCargando=false}}
+async function alGuardar(body,btn,msg){if(btn)btn.disabled=true;
+ try{const j=await enq(()=>api('refGuardar',body));alTomar(j);toast(msg);return true}catch(e){err(e);return false}finally{if(btn)btn.disabled=false;rAlm(true)}}
+async function almEnviar(acc,body,btn,msg){if(btn)btn.disabled=true;
+ try{const j=await enq(()=>api(acc,body));alTomar(j);toast(typeof msg==='function'?msg(j):msg);return j}catch(e){err(e);return null}finally{if(btn)btn.disabled=false;rAlm(true)}}
+function catPrueba(){
+ // Catálogo de PRUEBA: modelos que más entran a reparación en Q. Roo (lista SIO 23-dic) + datos del catálogo Criotec. Sin precios ni códigos reales.
+ const MODS=['CLH-60','CLH-38','CLH-27','CLH-18','CFX-24','CFX-44','CFX-13','CFX-19','CFX-37','CFX-64','RV2P-32','RVP-290','RVP-399'];
+ const PARR={'CFX-13':3,'CFX-19':4,'CFX-24':8,'CFX-37':8,'CFX-64':12};
+ const PM=[['s_0','COMP','Compresor','C'],['s_1','COND','Condensador','C'],['s_2','EVAP','Evaporador','C'],['s_3','CAPI','Intercambiador / capilar','C'],['p_0','PUER','Puerta completa','C'],
+  ['p_1','MARC','Marco de puerta','C'],['p_6','VIDR','Vidrio insulado (sándwich)','C'],['p_2','SELL','Sello magnético','A'],['i_4','PARR','Parrilla','B'],['i_5','CREM','Cremallera','B']];
+ const U=[['e_0','LED','Lámpara LED','A'],['e_1','FUEN','Fuente de poder / balastro','A'],['e_2','CABL','Cable tomacorriente','A'],['e_3','RELE','Relevador y protector térmico del compresor','A'],
+  ['e_4','ARNE','Arnés eléctrico','B'],['e_5','TIME','Timer / motoprotector','A'],['e_6','MMCO','Micromotor condensador','A'],['e_7','MMEV','Micromotor evaporador','A'],['e_8','TERM','Control de temperatura mecánico (termostato)','A'],
+  ['e_9','CTRL','Control electrónico / inteligente','B'],['s_4','FILT','Filtro deshidratador (barrido de sistema)','A'],['i_0','CALC','Juego de calcomanías laterales','B'],['i_1','MICA','Mica de puerta','B'],['i_2','COPE','Copete','B'],
+  ['i_3','LOUV','Ventila-louver','B'],['i_6','CLIP','Clip de parrilla','A'],['i_7','MANG','Manguera de desagüe','B'],['p_3','JALA','Jaladera','B'],['p_4','BUJE','Buje / tope de puerta','A'],['p_5','BISA','Juego de bisagras','B'],
+  ['p_7','HOJA','Hoja corrediza','C'],['p_8','RESO','Resorte / carretilla','B'],['g_2','CHAR','Charola / tolva difusor','B'],['g_4','MOLD','Moldura breaker','B']];
+ const L=[];MODS.forEach(m=>PM.forEach(([c,a,d,k])=>L.push({sku:'PRB-'+a+'-'+repId(m),desc:d+' '+m+(c==='i_4'&&PARR[m]?' ('+PARR[m]+' por equipo)':'')+' · PRUEBA',comp:c,mod:m,clase:k,uni:'pza',precio:'',min:0,tran:0})));
+ U.forEach(([c,a,d,k])=>L.push({sku:'PRB-'+a,desc:d+' · PRUEBA',comp:c,mod:'*',clase:k,uni:'pza',precio:'',min:0,tran:0}));
+ L.push({sku:'PRB-GAS-R290',desc:'Carga de gas R-290 (equipos HC) · PRUEBA',comp:'s_5',mod:'CLH',clase:'A',uni:'carga',precio:'',min:0,tran:0});
+ L.push({sku:'PRB-GAS-R134A',desc:'Carga de gas R-134a · PRUEBA',comp:'s_5',mod:'*',clase:'A',uni:'carga',precio:'',min:0,tran:0});
+ return L;
+}
+/* ---- PDF del vale de refacciones: réplica del formato en papel (media carta horizontal), 8 renglones por hoja ---- */
+function pdfAlm(v){return v.t==='S'||v.t==='E'?pdfValeRef(v):pdfAlmGen(v)}
+function pdfValeRef(v){
+ if(!window.jspdf)throw new Error('El generador de PDF aún se está cargando');
+ const d=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:[139.7,215.9]}),W=215.9,X=10,R=W-10,NV=[36,52,120],FR=8;
+ const ref=v.ref?AL.vales.find(x=>x.f===v.ref):null,num0=alNum(v.f),[yy,mm,dd]=String(v.fe||'').split('-');
+ const filas=v.L.map((l,i)=>{const r=alRef(l.sku)||{},dv=v.t==='S'&&v.cer?num(v.cer.dev[i]):null,ore=l.ore||l.hd||'';
+  if(v.t==='S')return [l.sku,(r.desc||'')+(l.eco?' · eq. '+l.eco:'')+(l.o==='c'?' · consigna '+l.fac:''),r.uni||'',l.q,dv!=null?dv:'',dv!=null?almR2(l.q-dv):'',ore];
+  if(v.sub==='dev'&&l.qe!=null)return [l.sku,(r.desc||'')+(l.eco?' · eq. '+l.eco:''),r.uni||'',l.qe,l.q,almR2(l.qe-l.q),ore];
+  return [l.sku,(r.desc||'')+(l.eco?' · de eq. '+l.eco:''),r.uni||'',l.q,'','',ore]});
+ const obs=[v.obs,v.t==='E'?ALM_SUB[v.sub]+(v.fac?' · factura '+v.fac:'')+(v.prov?' · '+v.prov:''):'',v.ref?'Devolución del vale de salida Nº '+alNum(v.ref):'',
+  v.t==='S'&&v.L.some(l=>l.o==='c')?'Salida de consigna '+(v.aut&&v.aut.ok?'autorizada por '+v.aut.por+' '+fh(v.aut.ts):'POR AUTORIZAR'):'',v.cer?'Cerrado '+fh(v.cer.ts)+' por '+v.cer.por+(v.cer.re?' · devolución en vale de entrada Nº '+alNum(v.cer.re):' · sin devolución'):''].filter(Boolean).join(' · ');
+ const hojas=Math.max(1,Math.ceil(filas.length/FR)),EX={'por autorizar':'POR AUTORIZAR · NO ENTREGAR',rechazada:'RECHAZADA · SIN EFECTO',anulada:'ANULADA · SIN EFECTO'}[v.est];
+ for(let h=0;h<hojas;h++){if(h)d.addPage([139.7,215.9],'landscape');
+  logo(d,'gepp',X+2,7,12);
+  d.setTextColor(...NV);d.setFont('helvetica','bold');d.setFontSize(11.5);d.text('BEBIDAS PURIFICADAS, S. DE R.L. DE C.V',121,12,{align:'center'});
+  d.setFontSize(7.5);d.text('< Zona Quintana Roo >',121,16,{align:'center'});
+  d.setFontSize(13);d.setFont('helvetica','normal');d.text(v.t==='S'?'VALE DE SALIDA (Refacciones)':'VALE DE ENTRADA (Refacciones)',121,24.5,{align:'center'});
+  d.setTextColor(...ROJO);d.setFont('helvetica','bold');d.setFontSize(13);d.text('Nº',172,15);d.setFont('helvetica','normal');d.setFontSize(15);d.text(num0,182,15);
+  d.setFontSize(7.5);d.setTextColor(...NV);d.text('Fecha:',163,31);d.setTextColor(0);d.setFontSize(10);d.text((dd||'')+' / '+(mm||'')+' / '+(yy||'').slice(2),172,30.4);d.setDrawColor(...NV);d.setLineWidth(.25);d.line(171,31.4,R,31.4);
+  if(EX){d.setTextColor(...ROJO);d.setFont('helvetica','bold');d.setFontSize(9);d.text(EX,X,31);d.setFont('helvetica','normal')}
+  const L=(lb,vv,x,y,x2)=>{d.setFontSize(7.5);d.setTextColor(...NV);d.text(lb,x,y);const w=d.getTextWidth(lb)+2;d.setTextColor(0);d.setFontSize(9.5);d.text(String(vv||''),x+w+1,y-.4);d.setDrawColor(...NV);d.line(x+w,y+.9,x2,y+.9)};
+  L('Nombre del Técnico',v.t==='E'&&v.sub!=='dev'?(v.rec||v.prov||''):v.rec,X,35.5,150);
+  L('No. Unidad:',v.uni,X,41,62);L('Placas:',v.pla,72,41,118);L(v.t==='S'?'Hora de Salida':'Hora',v.hs,126,41,172);
+  const xs=[X,X+22,X+94,X+110,X+130,X+150,X+170,R];   // Código · Descripción · U/M · Entregada · Devuelta · Utilizada · Folio ORE
+  d.setFillColor(...NV);d.rect(xs[3],43.2,xs[6]-xs[3],3.4,'F');d.setTextColor(255);d.setFont('helvetica','bold');d.setFontSize(6.5);d.text('CANTIDAD',(xs[3]+xs[6])/2,45.7,{align:'center'});
+  const body=filas.slice(h*FR,h*FR+FR);while(body.length<FR)body.push(['','','','','','','']);
+  d.autoTable({startY:46.6,margin:{left:X,right:W-R},theme:'grid',head:[['Código','Descripción','U/M','Entregada','Devuelta','Utilizada','Folio ORE']],body,
+   styles:{font:'helvetica',fontSize:7,cellPadding:.7,lineColor:NV,lineWidth:.25,textColor:0,minCellHeight:4.9,valign:'middle',overflow:'ellipsize'},
+   headStyles:{fillColor:NV,textColor:255,fontStyle:'bold',halign:'center',fontSize:7,minCellHeight:5},
+   columnStyles:{0:{cellWidth:xs[1]-xs[0]},1:{cellWidth:xs[2]-xs[1]},2:{cellWidth:xs[3]-xs[2],halign:'center'},3:{cellWidth:xs[4]-xs[3],halign:'center'},4:{cellWidth:xs[5]-xs[4],halign:'center'},5:{cellWidth:xs[6]-xs[5],halign:'center'},6:{cellWidth:xs[7]-xs[6],halign:'center'}}});
+  let y=d.lastAutoTable.finalY+2;
+  d.setFillColor(...NV);d.rect(X,y,R-X,4,'F');d.setTextColor(255);d.setFont('helvetica','bold');d.setFontSize(7);d.text('Observaciones',W/2,y+2.9,{align:'center'});
+  d.setDrawColor(...NV);d.rect(X,y+4,R-X,10);d.line(X,y+9,R,y+9);d.setTextColor(0);d.setFont('helvetica','normal');d.setFontSize(7);
+  if(h===0&&obs)d.text(d.splitTextToSize(obs,R-X-4).slice(0,2),X+2,y+7.6,{lineHeightFactor:2.05});
+  y+=17;const FS=[['NOMBRE Y FIRMA DEL ALMACENISTA',v.por],['NOMBRE Y FIRMA DEL TÉCNICO',v.t==='E'&&v.sub!=='dev'?'':v.rec],['NOMBRE Y FIRMA DEL PROGRAMADOR DE SERVICIOS',''],['NOMBRE Y FIRMA VIGILANCIA','']],bw=(R-X-3*4)/4,bh=Math.min(20,135.5-y);
+  FS.forEach(([t,n],i)=>{const x=X+i*(bw+4);d.setDrawColor(...NV);d.setLineWidth(.35);d.roundedRect(x,y,bw,bh,3,3);d.setLineWidth(.25);d.line(x+4,y+bh-7.5,x+bw-4,y+bh-7.5);
+   if(n){d.setTextColor(0);d.setFontSize(7.5);d.text(String(n),x+bw/2,y+bh-8.6,{align:'center'})}
+   d.setTextColor(...NV);d.setFont('helvetica','bold');d.setFontSize(5.6);d.text(d.splitTextToSize(t,bw-6),x+bw/2,y+bh-5,{align:'center'});d.setFont('helvetica','normal')});
+  d.setTextColor(120);d.setFontSize(5.5);d.text('Generado '+new Date().toLocaleString('es-MX')+' · '+v.f+(hojas>1?' · Hoja '+(h+1)+' de '+hojas:''),X,138.3);d.setTextColor(0)}
+ return d}
+function pdfAlmGen(v){
+ if(!window.jspdf)throw new Error('El generador de PDF aún se está cargando');
+ const d=new window.jspdf.jsPDF({orientation:'portrait',unit:'mm',format:'letter'}),P=215.9,X=14,R=P-14;
+ logo(d,'gepp',X,10,13);
+ d.setTextColor(...AZ);d.setFont('helvetica','bold');d.setFontSize(13);d.text(razon(),P/2+12,15,{align:'center'});
+ d.setFontSize(11);d.text(ALM_T[v.t].toUpperCase(),P/2+12,22,{align:'center'});
+ d.setFont('helvetica','normal');d.setFontSize(9);d.text('Almacén de refacciones · Cancún',P/2+12,27,{align:'center'});
+ d.setTextColor(...ROJO);d.setFontSize(13);d.text('Nº '+v.f,R,35,{align:'right'});d.setTextColor(0);
+ const I=[['Fecha',dmy(v.fe)],['Registró',v.por]];
+ if(v.t==='S')I.push(['Recibe',v.rec],['CEDIS destino',CED[v.ced]||v.ced]);
+ if(v.t==='E'){I.push(['Tipo de entrada',ALM_SUB[v.sub]]);if(v.fac)I.push(['Factura / remisión',v.fac]);if(v.prov)I.push(['Proveedor',v.prov]);if(v.rec)I.push([v.sub==='dev'?'Devuelve':'Entrega',v.rec])}
+ if(v.t==='L')I.push(['Factura',v.fac],['No. de entrada',v.ent]);
+ if(v.aut&&v.aut.ok)I.push(['Autorizó consigna',v.aut.por+' · '+fh(v.aut.ts)]);
+ let y=42;d.setFontSize(9);
+ I.forEach((p,i)=>{const x=i%2?P/2+4:X,yy=y+Math.floor(i/2)*6.5,lb=p[0]+':';d.setTextColor(...AZ);d.text(lb,x,yy);const w=d.getTextWidth(lb)+2;d.setTextColor(0);d.text(String(p[1]||''),x+w,yy-.3);d.setDrawColor(...AZ);d.setLineWidth(.2);d.line(x+w-1,yy+.9,i%2?R:P/2-4,yy+.9)});
+ y+=Math.ceil(I.length/2)*6.5;
+ const EX={'por autorizar':'POR AUTORIZAR · NO ENTREGAR HASTA LA AUTORIZACIÓN',rechazada:'RECHAZADA · SIN EFECTO',anulada:'ANULADA · SIN EFECTO'}[v.est];
+ if(EX){d.setTextColor(...ROJO);d.setFont('helvetica','bold');d.setFontSize(11);d.text(EX,P/2,y+2,{align:'center'});d.setTextColor(0);d.setFont('helvetica','normal');y+=6}
+ const org=l=>v.t==='S'||v.t==='A'?(l.o==='c'?'Consigna '+l.fac:'Disponible'):v.t==='L'?'Consigna → disponible':v.sub==='compra'?'A consigna':'A disponible';
+ const body=v.L.map((l,i)=>{const r=alRef(l.sku)||{};return [i+1,l.sku,r.desc||'',(v.t==='A'&&l.q>0?'+':'')+l.q,r.uni||'',org(l),l.eco||'',l.hd||'']});
+ while(body.length<12)body.push(['','','','','','','','']);
+ d.autoTable(Object.assign({},BT,{startY:y+1,margin:{left:X,right:P-R},head:[['#','SKU','DESCRIPCIÓN','CANT.','UNIDAD','ORIGEN / DESTINO','EQUIPO','HOJA HD']],body,
+  styles:Object.assign({},BT.styles,{fontSize:7.5,overflow:'linebreak'}),columnStyles:{0:{cellWidth:7,halign:'center'},1:{cellWidth:30},3:{cellWidth:13,halign:'center'},4:{cellWidth:14,halign:'center'},5:{cellWidth:30},6:{cellWidth:22},7:{cellWidth:24}}}));
+ y=d.lastAutoTable.finalY+7;if(y>222){d.addPage();y=24}
+ d.setFontSize(9);d.setTextColor(...AZ);d.text('Observaciones:',X,y);d.setTextColor(0);d.text(d.splitTextToSize(String(v.obs||''),R-X-27).slice(0,3),X+26,y-.3,{lineHeightFactor:1.9});
+ d.setDrawColor(...AZ);[0,1,2].forEach(i=>d.line(X+25,y+.9+i*6,R,y+.9+i*6));
+ y+=24;
+ const cons=v.L.some(l=>l.o==='c'),FS=v.t==='S'?[['Entrega (almacén)',v.por],['Recibe',v.rec]].concat(cons?[['Autoriza',v.aut&&v.aut.ok?v.aut.por:'']]:[]):v.t==='E'?[[v.sub==='dev'?'Devuelve':'Entrega',v.rec||v.prov||''],['Recibe (almacén)',v.por]]:[['Registra (almacén)',v.por],['Vo. Bo.','']];
+ const w=(R-X-(FS.length-1)*8)/FS.length;
+ FS.forEach(([t,n],i)=>{const x=X+i*(w+8);d.setDrawColor(...AZ);d.setLineWidth(.3);d.roundedRect(x,y,w,26,2,2);d.line(x+5,y+18,x+w-5,y+18);d.setFontSize(8);d.setTextColor(0);if(n)d.text(String(n),x+w/2,y+16.5,{align:'center'});d.setTextColor(...AZ);d.text(t,x+w/2,y+22.5,{align:'center'});d.setTextColor(0)});
+ const np=d.getNumberOfPages();for(let i=1;i<=np;i++){d.setPage(i);d.setFontSize(7);d.setTextColor(110);d.text('Generado '+new Date().toLocaleString('es-MX')+' · '+v.f+' · Hoja '+i+' de '+np,X,272);d.setTextColor(0)}
+ return d}
+/* ---- Excel ---- */
+function xlsCon(){
+ const C=concentrado(),cs=Object.keys(CED),W=XLSX.utils.book_new(),ap=(rows,n)=>XLSX.utils.book_append_sheet(W,rows.length?XLSX.utils.json_to_sheet(rows):XLSX.utils.aoa_to_sheet([['Sin datos']]),n);
+ ap(C.rows.map(p=>{const o={'SKU':p.r.sku,'Descripción':p.r.desc,'Componente':p.r.comp?dgNombre(p.r.comp):'','Modelos':p.r.mod||'*','Clase':p.r.clase,'Unidad':p.r.uni};
+  cs.forEach(c=>o[CED[c]]=p.ced[c]||0);return Object.assign(o,{'Total por surtir':p.tot,'% emergencia':p.pc,'Emergencia (piezas)':p.bu,'Mínimo':num(p.r.min),
+   'Disponible':num(p.r.disp),'Consigna':num(p.r.cons),'Tránsito':num(p.r.tran),'Existencia total':p.ex,'A pedir':p.ped,'Precio':p.r.precio===''?'':num(p.r.precio),'Importe':p.imp})}),'Pedido');
+ ap(C.det.sort((a,b)=>String(a.x.ced).localeCompare(b.x.ced)||String(a.x.f).localeCompare(b.x.f)).map(o=>({'CEDIS':CED[o.x.ced]||o.x.ced,'Económico':o.x.eco,'Serie':o.x.serie,'Modelo':o.x.mod,'Hoja':o.x.f,'Fecha hoja':o.x.fe,
+  'Etapa':o.x.et,'Servicio':DG_SERV[o.x.s]||'','Componente':dgNombre(o.c),'Pide la hoja':o.n0,'Ya entregadas':o.en,'Por surtir':o.n,'SKU':o.r?o.r.sku:'SIN CÓDIGO'})),'Detalle por equipo');
+ ap(C.sin.map(q=>({'Componente':dgNombre(q.c),'Modelo':q.mod,'Piezas':q.n,'Equipos':q.eqs.join(', ')})),'Sin código');
+ ap(AL.refs.map(r=>{const x=alS(r.sku);return {'SKU':r.sku,'Descripción':r.desc,'Disponible':x.disp,'Consigna':x.cons,'Reservado':almR2(x.resD+x.resC),'Tránsito':num(r.tran),'Mínimo':num(r.min)}}),'Existencias');
+ ap(alLotes().flatMap(g=>g.L.map(t=>({'Factura':g.fac,'Llegó':g.fe,'Días en consigna':alDias(g.fe),'SKU':t.sku,'Descripción':(alRef(t.sku)||{}).desc||'','Llegaron':t.ent,'Salida de emergencia':t.sal,'Reservado':t.res,'En consigna':t.q}))),'Consigna');
+ dl('Concentrado refacciones corte '+C.d2+(AL.ciclo?' (ciclo)':'')+'.xlsx',XLSX.write(W,{bookType:'xlsx',type:'array'}));
+}
+function xlsMov(){const W=XLSX.utils.book_new(),rows=AL.vales.slice().sort((a,b)=>a.ts-b.ts).flatMap(v=>v.L.map(l=>({'Folio':v.f,'Movimiento':ALM_T[v.t],'Tipo de entrada':v.sub?ALM_SUB[v.sub]:'','Fecha':v.fe,'Estado':v.est||(v.t==='S'?(v.cer?'cerrado':'abierto'):'vigente'),'Registró':v.por,
+ 'Vale Nº':v.t==='S'||v.t==='E'?alNum(v.f):'','Técnico / entrega':v.rec||'','No. unidad':v.uni||'','Placas':v.pla||'','Hora':v.hs||'','CEDIS destino':v.ced?CED[v.ced]||v.ced:'','Factura':v.t==='S'||v.t==='A'?l.fac||'':v.fac||'','No. entrada':v.ent||'','SKU':l.sku,'Descripción':(alRef(l.sku)||{}).desc||'','Cantidad':l.q,
+ 'Devuelta':v.cer?num(v.cer.dev[v.L.indexOf(l)]):'','Utilizada':v.cer?almR2(l.q-num(v.cer.dev[v.L.indexOf(l)])):'','Folio ORE':l.ore||'','Origen':l.o==='c'?'Consigna':l.o==='d'?'Disponible':'','Equipo':l.eco||'','Hoja HD':l.hd||'','Observaciones':v.obs||'','Autorizó':v.aut?v.aut.por+(v.aut.ok?'':' (rechazó)'):''})));
+ XLSX.utils.book_append_sheet(W,rows.length?XLSX.utils.json_to_sheet(rows):XLSX.utils.aoa_to_sheet([['Sin datos']]),'Movimientos');dl('Movimientos almacen '+hoyQ()+'.xlsx',XLSX.write(W,{bookType:'xlsx',type:'array'}))}
+function xlsCat(){const W=XLSX.utils.book_new();XLSX.utils.book_append_sheet(W,XLSX.utils.json_to_sheet(AL.refs.map(r=>({sku:r.sku,descripcion:r.desc,componente:r.comp?dgNombre(r.comp):'',modelos:r.mod||'*',clase:r.clase,unidad:r.uni,precio:r.precio,minimo:num(r.min),transito:num(r.tran)})).concat(AL.refs.length?[]:[{sku:'',descripcion:'',componente:'',modelos:'',clase:'',unidad:'',precio:'',minimo:'',transito:''}])),'Refacciones');dl('Catalogo refacciones '+hoyQ()+'.xlsx',XLSX.write(W,{bookType:'xlsx',type:'array'}))}
+function xlsCnt(){const W=XLSX.utils.book_new();XLSX.utils.book_append_sheet(W,XLSX.utils.json_to_sheet(AL.refs.slice().sort((a,b)=>a.sku.localeCompare(b.sku)).map(r=>({sku:r.sku,descripcion:r.desc,unidad:r.uni,sistema:alS(r.sku).disp,contado:''}))),'Conteo');dl('Formato conteo fisico '+hoyQ()+'.xlsx',XLSX.write(W,{bookType:'xlsx',type:'array'}))}
+const xlsFilas=async f=>{const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:'',raw:false})};
+const colX=(r,...ks)=>{for(const k of ks){const c=Object.keys(r).find(x=>x.trim().toLowerCase().startsWith(k));if(c!=null)return String(r[c]).trim()}return ''};
+/* ---- Eventos ---- */
+const va=$('v-alm');
+va.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t||!va.contains(t))return;const ds=t.dataset;
+ if(ds.atab){AL.tab=ds.atab;AL.lim=60;return rAlm(true)}
+ if('amas' in ds){AL.lim+=60;return rAlm(true)}
+ if('axls' in ds){try{xlsCon()}catch(x){err(x)}return}
+ if('acxls' in ds){try{xlsCat()}catch(x){err(x)}return}
+ if('amxls' in ds){try{xlsMov()}catch(x){err(x)}return}
+ if('acfmt' in ds){try{xlsCnt()}catch(x){err(x)}return}
+ if(ds.apdf){const v=AL.vales.find(x=>x.f===ds.apdf);if(v)run(()=>pdfAlm(v),v.f);return}
+ if('amf' in ds){AL.mf=ds.amf;AL.lim=60;return rAlm(true)}
+ if(ds.acer){AL.cer=ds.acer;AL.cerq={};return rAlm(true)}
+ if('acerx' in ds){AL.cer=null;return rAlm(true)}
+ if(t.id==='alCerGo'){const v=AL.vales.find(x=>x.f===ds.f);if(!v)return;const dev=v.L.map((l,i)=>AL.cerq[i]===''||AL.cerq[i]==null?0:Number(AL.cerq[i]));
+  if(dev.some((d,i)=>!(d>=0&&d<=v.L[i].q)))return toast('Lo devuelto va de 0 a lo entregado');
+  const td=dev.reduce((a,b)=>a+b,0);if(!confirm('Cerrar el '+alFol(v)+(td?': devolvió '+v.L.map((l,i)=>dev[i]?l.sku+' ×'+dev[i]:'').filter(Boolean).join(', ')+'. Se hace su vale de entrada y regresa a disponible.':': utilizó todo, sin devolución.')+' ¿Seguir?'))return;
+  const j=await almEnviar('almCerrar',{folio:v.f,dev},t,j=>alFol(j.v)+' cerrado'+(j.ent?' · devolución en '+alFol(j.ent):''));if(j){AL.cer=null;rAlm(true)}return}
+ // vale nuevo
+ if(ds.anv){let dr=null;try{dr=JSON.parse(localStorage.getItem('liq-almdraft')||'null')}catch(x){}
+  AL.nv=dr&&dr.t===ds.anv&&Array.isArray(dr.L)?dr:{t:ds.anv,sub:'compra',hs:new Date().toTimeString().slice(0,5),L:[{}]};alDraft();return rAlm(true)}
+ if('anvx' in ds){if(AL.nv.L.some(l=>l.sku)&&!confirm('¿Descartar este vale sin guardarlo?'))return;AL.nv=null;alDraft();return rAlm(true)}
+ if('ladd' in ds){AL.nv.L.push({});alDraft();rAlm(true);const ins=va.querySelectorAll('[data-lf="sku"]');if(ins.length)ins[ins.length-1].focus();return}
+ if(ds.ldel){AL.nv.L.splice(+ds.ldel,1);if(!AL.nv.L.length)AL.nv.L.push({});alDraft();return rAlm(true)}
+ if('aeq' in ds)return alSurtir($('alEq').value);
+ if(t.id==='alNvGo'){const n=AL.nv,L=n.L.filter(l=>l.sku||l.q).map(l=>({sku:String(l.sku||'').trim().toUpperCase(),q:Number(l.q),o:l.o,fac:l.fac,k:l.k||'',eco:l.eco||'',ore:l.ore||''}));
+  if(!L.length)return toast('Agrega al menos una refacción');
+  const mal=L.find(l=>!alRef(l.sku));if(mal)return toast('El SKU '+(mal.sku||'(vacío)')+' no está en el catálogo');
+  if(L.some(l=>!(l.q>0)))return toast('Revisa las cantidades');
+  const hd={t:n.t,sub:n.sub,rec:n.rec,ced:n.ced,fac:n.fac,prov:n.prov,obs:n.obs,uni:n.uni,pla:n.pla,hs:n.hs},Lc=n.t==='S'&&SES.rol!=='admin'?L.filter(l=>l.o==='c'):[],Ld=L.filter(l=>!Lc.includes(l));
+  if(Lc.length&&!confirm((Ld.length?'Las piezas de disponible salen en un vale y las de CONSIGNA en otro vale aparte, que':'Este vale lleva piezas de CONSIGNA:')+' queda POR AUTORIZAR y no se entrega hasta que Adrián lo autorice. ¿Guardar?'))return;
+  let j=null,fs=[];
+  if(Ld.length){j=await almEnviar('almMov',{v:Object.assign({},hd,{L:Ld})},t,j=>alFol(j.v)+' guardado');if(!j)return;fs.push(alFol(j.v));n.L=n.L.filter(l=>l.o==='c');alDraft()}
+  if(Lc.length){j=await almEnviar('almMov',{v:Object.assign({},hd,{L:Lc})},t,j=>(fs.length?fs[0]+' guardado · ':'')+alFol(j.v)+' por autorizar');if(!j)return}
+  AL.nv=null;alDraft();AL.mf='';rAlm(true);return}
+ // autorizaciones y anulaciones (admin)
+ if(ds.aaut){if(!confirm('¿Autorizar la salida de consigna '+ds.aaut+'? Se descuenta de la consigna y queda pendiente de regularizar hasta que se libere la factura.'))return;return almEnviar('almAut',{folio:ds.aaut,ok:true},t,'Salida '+ds.aaut+' autorizada')}
+ if(ds.arech){const m=prompt('¿Por qué se rechaza la salida '+ds.arech+'?');if(!m||!m.trim())return;return almEnviar('almAut',{folio:ds.arech,ok:false,mot:m.trim()},t,'Salida '+ds.arech+' rechazada')}
+ if(ds.aanu){const m=prompt('Motivo para anular '+ds.aanu+' (se revierte su efecto en el inventario):');if(!m||!m.trim())return;return almEnviar('almAnular',{folio:ds.aanu,mot:m.trim()},t,ds.aanu+' anulado')}
+ // liberación de consigna
+ if(ds.alib){AL.lib=ds.alib;AL.libq={};AL.libEnt='';return rAlm(true)}
+ if('alibx' in ds){AL.lib=null;return rAlm(true)}
+ if(t.id==='alLibGo'){const fac=ds.fac,g=alLotes().find(x=>x.fac===fac);if(!g)return toast('Esa factura ya no está en consigna');
+  const ent=AL.libEnt.trim();if(!ent)return toast('Escribe el número de entrada de la factura');
+  const L=g.L.map(x=>({sku:x.sku,q:AL.libq[x.sku]!=null&&AL.libq[x.sku]!==''?Number(AL.libq[x.sku]):almR2(x.q-x.res)}));
+  if(L.some(l=>!(l.q>=0)))return toast('Revisa las cantidades');
+  if(!confirm('Liberar la factura '+fac+' con la entrada '+ent+': '+L.filter(l=>l.q>0).map(l=>l.sku+' ×'+l.q).join(', ')+'. Pasa de consigna a disponible. ¿Seguir?'))return;
+  const j=await almEnviar('almMov',{v:{t:'L',fac,ent,L}},t,j=>'Factura '+fac+' liberada · '+j.v.f);if(j){AL.lib=null;rAlm(true)}return}
+ // conteo físico
+ if('acnt' in ds){AL.cnt={c:{},mot:''};return rAlm(true)}
+ if('acntx' in ds){if(alDifs().length&&!confirm('¿Descartar el conteo capturado?'))return;AL.cnt=null;return rAlm(true)}
+ if(t.id==='alCntGo'){const dif=alDifs(),mot=(AL.cnt.mot||'').trim();if(!mot)return toast('Escribe el motivo del ajuste');
+  const L=dif.map(s=>({sku:s,q:almR2(num(AL.cnt.c[s])-alS(s).disp),o:'d'}));
+  if(!confirm('Registrar ajuste por conteo con '+L.length+' diferencia'+(L.length===1?'':'s')+' ('+L.slice(0,6).map(l=>l.sku+' '+(l.q>0?'+':'')+l.q).join(', ')+(L.length>6?'…':'')+'). ¿Seguir?'))return;
+  const j=await almEnviar('almMov',{v:{t:'A',obs:mot,L}},t,j=>'Ajuste '+j.v.f+' registrado');if(j){AL.cnt=null;rAlm(true)}return}
+ // catálogo
+ if(ds.aed){AL.ed=AL.refs.find(r=>r.sku===ds.aed)||null;rAlm(true);$('alForm').scrollIntoView({behavior:'smooth'});return}
+ if('anew' in ds){AL.ed={};return rAlm(true)}
+ if(t.id==='afGo'){const r={sku:val('afSku'),desc:val('afDesc'),comp:$('afComp').value,mod:val('afMod'),clase:$('afCla').value,uni:val('afUni'),precio:$('afPre').value,min:$('afMin').value,tran:$('afTran').value};
+  if(!r.sku)return toast('Escribe el SKU');if(!r.desc)return toast('Escribe la descripción');
+  if(!(AL.ed&&AL.ed.sku)&&AL.refs.some(x=>x.sku===r.sku.toUpperCase())&&!confirm('El SKU '+r.sku+' ya existe. ¿Actualizarlo?'))return;
+  if(await alGuardar({refs:[r]},t,'Refacción '+r.sku.toUpperCase()+' guardada'))AL.ed={};return rAlm(true)}
+ if('adel' in ds){if(!AL.ed||!confirm('¿Borrar '+AL.ed.sku+' del catálogo?'))return;if(await alGuardar({borrar:[AL.ed.sku]},t,'Borrada'))AL.ed=null;return rAlm(true)}
+ if('apct' in ds){const pct={A:$('aPctA').value,B:$('aPctB').value,C:$('aPctC').value};return alGuardar({pct},t,'% de emergencia guardado')}
+ if('aprb' in ds){if(AL.refs.length&&!confirm('Esto REEMPLAZA todo el catálogo actual ('+AL.refs.length+' refacciones) por el de prueba. ¿Seguir?'))return;
+  return alGuardar({refs:catPrueba(),todo:true},t,'Catálogo de prueba cargado: '+catPrueba().length+' refacciones')}
+});
+va.addEventListener('input',e=>{const t=e.target,ds=t.dataset;
+ if(ds.nf&&AL.nv){AL.nv[ds.nf]=t.value;if(ds.nf==='uni'){const u=alUnis(AL.nv.ced||'CUN').find(x=>x.n===t.value.trim());if(u&&u.pl){AL.nv.pla=u.pl;const p=va.querySelector('[data-nf=pla]');if(p)p.value=u.pl}}return alDraft()}
+ if(ds.cd!=null){AL.cerq[ds.cd]=t.value;const v=AL.vales.find(x=>x.f===AL.cer),c=va.querySelector(`[data-cu="${ds.cd}"]`);if(v&&c)c.textContent=almR2(v.L[+ds.cd].q-num(t.value));return}
+ if(ds.lf&&AL.nv&&ds.lf!=='src'&&ds.lf!=='k'){const l=AL.nv.L[+ds.li];if(!l)return;l[ds.lf]=ds.lf==='q'?(t.value===''?'':Number(t.value)):t.value;return alDraft()}
+ if(ds.lq){AL.libq[ds.lq]=t.value;return}
+ if(t.id==='alLibEnt'){AL.libEnt=t.value;return}
+ if(t.id==='alCntMot'&&AL.cnt){AL.cnt.mot=t.value;return}
+ if(ds.acs&&AL.cnt){const s=ds.acs;AL.cnt.c[s]=t.value;const df=t.value===''?0:almR2(Number(t.value)-alS(s).disp),c=va.querySelector(`[data-acd="${CSS.escape(s)}"]`);
+  if(c){c.textContent=df?(df>0?'+':'')+df:'';c.className=df?'r':''}const n=alDifs().length,b=$('alCntGo');if(b){b.disabled=!n;b.textContent='Registrar ajuste ('+n+' diferencia'+(n===1?'':'s')+')'}}});
+va.addEventListener('change',async e=>{const t=e.target,ds=t.dataset;
+ if(t.id==='alCiclo'){AL.ciclo=t.checked;return rAlm(true)}
+ if(t.id==='alEq'&&AL.nv){AL.nv.eq=t.value;return alDraft()}
+ if(ds.nf==='sub'&&AL.nv){AL.nv.sub=t.value;alDraft();return rAlm(true)}
+ if(ds.lf&&AL.nv){const l=AL.nv.L[+ds.li];if(!l)return;
+  if(ds.lf==='src'){if(t.value==='d'){l.o='d';l.fac=''}else{l.o='c';l.fac=t.value.slice(2)}}
+  else if(ds.lf==='k')l.k=t.value;
+  else if(ds.lf==='sku'){l.sku=t.value.trim().toUpperCase();l.o='d';l.fac=''}
+  else return;alDraft();return rAlm(true)}
+ if(t.id==='alCntFile'){const f=t.files&&t.files[0];t.value='';if(!f)return;
+  try{const js=await xlsFilas(f),c={};let n=0,fuera=0;js.forEach(r=>{const s=colX(r,'sku','código','codigo').toUpperCase(),q=colX(r,'contado','conteo','fisico','físico');if(!s||q==='')return;if(!alRef(s)){fuera++;return}c[s]=q;n++});
+   if(!n)throw new Error('No encontré renglones con «sku» y «contado»');
+   AL.cnt={c,mot:'Conteo físico '+dmy(hoyQ())};AL.tab='exi';rAlm(true);toast(n+' renglones contados'+(fuera?' · '+fuera+' SKU fuera del catálogo (ignorados)':'')+'. Revisa las diferencias y registra el ajuste.')}catch(x){err(x)}return}
+ if(t.id==='alFile'){const f=t.files&&t.files[0];t.value='';if(!f)return;
+  try{const js=await xlsFilas(f);
+   const refs=js.map(r=>({sku:colX(r,'sku','código','codigo'),desc:colX(r,'descripci'),comp:colX(r,'componente'),mod:colX(r,'modelo'),clase:colX(r,'clase'),uni:colX(r,'unidad'),precio:colX(r,'precio'),min:colX(r,'m\u00ednimo','minimo'),tran:colX(r,'tr\u00e1nsito','transito')})).filter(r=>r.sku);
+   if(!refs.length)throw new Error('No encontré renglones con columna «sku»');
+   const sinC=refs.filter(r=>r.comp&&!refComp(r.comp)).length;
+   if(!confirm(refs.length+' refacciones en el archivo'+(sinC?' ('+sinC+' con un componente que no reconozco: quedarán sin componente)':'')+'. Se agregan las nuevas y se actualizan las que ya existen. ¿Seguir?'))return;
+   await alGuardar({refs},null,refs.length+' refacciones cargadas')}catch(x){err(x)}}});
+$('alQ').oninput=e=>{AL.q=e.target.value;AL.lim=60;rAlm(true);$('alQ').focus()};
+
 /* datos: carga por fecha y CEDIS (el operador solo su unidad) y se vuelve a pedir cada 30 s en Liquidación, 60 s en lo demás */
 function setCfg(c){S.cfg=c||null;S.cfgOk=true;try{localStorage.setItem('liq-cfg',JSON.stringify(c||{}))}catch(e){}fillCat();fillLists();refresh()}
 const ctxKey=()=>S.fecha+'|'+S.ced+(SES.rol==='op'?'|'+S.uni:'');
 let cargando=false;
 async function cargar(sil){
  if(!SES.rol)return;
+ if(S.view==='repa')return cargarRep(sil);
+ if(S.view==='alm')return cargarAlm(sil);
+ if(esRep())return;
  if(SES.rol==='op'&&!S.uni){S.rutas={};return refresh()}
  if(cargando&&sil)return;cargando=true;
  const g=S.gen,k=ctxKey();
@@ -914,30 +2257,30 @@ function programar(){clearTimeout(pollT);if(!SES.rol)return;pollT=setTimeout(asy
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SES.rol)cargar(true)});
 
 /* acceso */
-$('lCed').innerHTML=$('xCed').innerHTML+'<option value="ADMIN">Administrador (todos los CEDIS)</option>';
-if(SES.cedis)$('lCed').value=SES.cedis;else if(CED[LS.ced])$('lCed').value=LS.ced;
-if(modoPrueba())$('lDemo').textContent='Modo prueba (sin servidor): capturista 1111, operador 2222, administrador 0000.';
+$('lCed').innerHTML=$('xCed').innerHTML+'<option value="REP">Reparaciones o Almacén (clave personal)</option><option value="ADMIN">Administrador (todos los CEDIS)</option>';
+if(SES.rep)$('lCed').value='REP';else if(SES.cedis)$('lCed').value=SES.cedis;else if(CED[LS.ced])$('lCed').value=LS.ced;
+if(modoPrueba())$('lDemo').textContent='Modo prueba (sin servidor): capturista 1111, operador 2222, administrador 0000. Reparaciones: técnico Cancún 3333, validador Cancún 4444, validador Valladolid 5555, técnico Valladolid 6666. Almacén (Nico) 7777.';
 function salir(msg){SES={};try{localStorage.removeItem('liq-ses')}catch(e){}clearTimeout(pollT);S.rutas={};S.draft={};document.body.classList.add('out');$('lErr').textContent=msg||'';note('')}
 $('xSalir').onclick=()=>salir('');
 $('lGo').onclick=async()=>{
  const c=$('lCed').value,k=$('lClave').value.trim();if(!k){$('lErr').textContent='Escribe la clave';return}
- const auth=c==='ADMIN'?{admin:true,pin:k}:{cedis:c,clave:k};
+ const auth=c==='ADMIN'?{admin:true,pin:k}:c==='REP'?{rep:true,clave:k}:{cedis:c,clave:k};
  $('lGo').disabled=true;$('lErr').textContent='';
- try{const j=await api('login',{auth});SES=c==='ADMIN'?{admin:true,pin:k,rol:'admin'}:{cedis:c,clave:k,rol:j.rol};
+ try{const j=await api('login',{auth});SES=c==='ADMIN'?{admin:true,pin:k,rol:'admin'}:c==='REP'?{rep:true,clave:k,rol:j.rol,nombre:j.nombre,ceds:j.cedis}:{cedis:c,clave:k,rol:j.rol};
   try{localStorage.setItem('liq-ses',JSON.stringify(SES))}catch(e){}$('lClave').value='';arrancar();setCfg(j.cfg)}
  catch(e){$('lErr').textContent=e.message}finally{$('lGo').disabled=false}
 };
 $('lClave').onkeydown=e=>{if(e.key==='Enter')$('lGo').click()};
 function arrancar(){
  document.body.classList.remove('out');
- if(SES.rol!=='admin')S.ced=SES.cedis;$('xCed').value=S.ced;$('cCed').value=S.ced;saveLS();
+ if(esRep())S.ced=(SES.ceds||[])[0]||'CUN';else if(SES.rol!=='admin')S.ced=SES.cedis;$('xCed').value=S.ced;$('cCed').value=S.ced;saveLS();
  S.rutas={};fillLists();applyRole();note(modoPrueba()?MSG_PRUEBA:'');cargar();
 }
 (async()=>{
  if(!SES.rol)return salir('');
  try{const c=JSON.parse(localStorage.getItem('liq-cfg')||'null');if(c){S.cfg=c;S.cfgOk=true}}catch(e){}
  arrancar();
- try{const j=await api('login');if(j.rol!==SES.rol){SES.rol=j.rol;try{localStorage.setItem('liq-ses',JSON.stringify(SES))}catch(e){}applyRole()}setCfg(j.cfg)}
+ try{const j=await api('login');if(SES.rep&&(String(j.cedis)!==String(SES.ceds)||j.nombre!==SES.nombre)){SES.ceds=j.cedis;SES.nombre=j.nombre;try{localStorage.setItem('liq-ses',JSON.stringify(SES))}catch(e){}applyRole()}if(j.rol!==SES.rol){SES.rol=j.rol;try{localStorage.setItem('liq-ses',JSON.stringify(SES))}catch(e){}applyRole()}setCfg(j.cfg)}
  catch(e){if(!e.sesion)note('Sin conexión: se muestra lo último que cargó. Se vuelve a intentar solo.')}
 })();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
