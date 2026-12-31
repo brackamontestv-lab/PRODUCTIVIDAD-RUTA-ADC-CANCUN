@@ -1,7 +1,7 @@
 {
-  "name": "Liquidaciones de ruta",
-  "short_name": "Liquidaciones",
-  "description": "Vales de salida y entrada, liquidación del operador y productividad por CEDIS",
+  "name": "ADC Control Q. Roo",
+  "short_name": "ADC Control",
+  "description": "OME DAY, movimientos, liquidación de rutas, reparaciones y almacén por CEDIS",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

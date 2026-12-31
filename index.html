@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Liquidaciones de ruta</title>
+<title>ADC Control Q. Roo</title>
 <meta name="description" content="Control diario de equipo en comodato por ruta: carga de OMEs, vales de salida y entrada foliados, liquidación del operador con fotos y GPS, reporte del día y productividad semanal.">
 <meta name="theme-color" content="#0e1116">
 <link rel="manifest" href="manifest.json">
@@ -45,10 +45,14 @@ label{display:block;font-size:13px;font-weight:600;color:var(--mut)}label>input,
 body.out .top,body.out .metro,body.out main{display:none}
 .lg{width:min(100%,380px);display:grid;gap:14px}.lg img{max-width:170px;max-height:90px;object-fit:contain}.lg h1{font-size:34px;font-weight:800}.lg p{margin:0}
 #lErr{color:var(--red);font-weight:700;min-height:1.5em}
+/* marca de agua Pepsi: fija al centro, encima de todo pero sin bloquear toques */
+body::after{content:"";position:fixed;inset:0;background:url(logo-pepsi.png) center/min(70vw,520px) no-repeat;opacity:.06;pointer-events:none;z-index:50}
+@media (prefers-color-scheme:dark){body::after{filter:invert(1);opacity:.07}}
+@media print{body::after{display:none}}
 </style>
 <div id="login"><div class="lg">
 <img src="logo.png" alt="" onerror="this.remove()">
-<h1>Liquidaciones de ruta</h1>
+<h1>ADC Control Q. Roo</h1>
 <p class="muted">Entra con la clave de tu CEDIS. El capturista y el operador tienen claves distintas. Técnicos y validadores: elige «Reparaciones» y usa tu clave personal.</p>
 <label>CEDIS<select id="lCed"></select></label>
 <label>Clave<input id="lClave" type="password" inputmode="numeric" autocomplete="current-password"></label>
@@ -57,8 +61,8 @@ body.out .top,body.out .metro,body.out main{display:none}
 <p class="muted" id="lDemo"></p>
 </div></div>
 <header class="top"><div class="wrap">
-<h1>Liquidaciones de ruta</h1>
-<p>Vales de salida y entrada, liquidación del operador y productividad por CEDIS</p>
+<h1>ADC Control Q. Roo</h1>
+<p>OME DAY, movimientos, liquidación de rutas, reparaciones y almacén por CEDIS</p>
 <div class="ctx">
 <label>CEDIS<select id="xCed"></select></label>
 <label>Unidad<select id="xUni"></select></label>

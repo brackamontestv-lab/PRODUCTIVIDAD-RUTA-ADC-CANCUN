@@ -1,7 +1,7 @@
 // Permite instalar la app y abrirla aunque no haya señal (los datos sí necesitan conexión).
 // Cambia VERSION cada vez que actualices index.html en GitHub.
-const VERSION = "liq-v16";
-const ARCHIVOS = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png"];
+const VERSION = "liq-v17";
+const ARCHIVOS = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png", "logo-pepsi.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(ARCHIVOS)).then(() => self.skipWaiting()));
