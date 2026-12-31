@@ -96,6 +96,7 @@ fieldset{border:2px dashed var(--line);border-radius:12px;padding:10px;margin:10
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:600;font-size:14px;display:none;z-index:9;max-width:92vw;text-align:center}#toast.on{display:block}
 </style>
 <nav class="metro" aria-label="Etapas">
+<button class="st" data-v="omeday" style="--c:#2e7d32"><i></i>OME DAY</button>
 <button class="st" data-v="carga" style="--c:var(--red)"><i></i>Carga de OMEs</button>
 <button class="st" data-v="canc" style="--c:#9c27b0"><i></i>Vale de cancelación</button>
 <button class="st" data-v="salida" style="--c:var(--blue)"><i></i>Vale de salida</button>
@@ -111,6 +112,27 @@ fieldset{border:2px dashed var(--line);border-radius:12px;padding:10px;margin:10
 </nav>
 
 <main>
+<style>
+.sem{display:inline-block;width:14px;height:14px;border-radius:50%;flex:none}.sem.s-r{background:var(--red)}.sem.s-a{background:var(--amb)}.sem.s-v{background:var(--grn)}
+.od{background:var(--card);border-radius:12px;padding:10px 12px;margin-bottom:8px;border-left:8px solid var(--line)}.od.s-r{border-left-color:var(--red)}.od.s-a{border-left-color:var(--amb)}.od.s-v{border-left-color:var(--grn)}
+.od .odh{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}.od .odt{margin-left:auto;font-weight:800;font-size:15px}.od .muted{margin-top:4px}
+.odp{margin-top:6px;font-size:14px;padding:4px 8px;border-radius:8px;background:light-dark(#e8f5e9,#15291b)}.odp.no{background:light-dark(#fdecea,#2c1716)}
+.tag.t-emer{background:#b00020}
+</style>
+<section id="v-omeday" style="--c:#2e7d32">
+<div class="sh"><h2>OME DAY</h2><p id="odInfo"></p></div>
+<div class="box"><p class="muted" style="margin:0">Movimientos y fugas legales abiertos en Oracle, <b>del más viejo al más reciente</b>: primero en entrar, primero en ejecutarse. Semáforo en horas naturales desde la solicitud: <span class="sem s-v"></span> menos de 48 h · <span class="sem s-a"></span> de 48 a 72 h · <span class="sem s-r"></span> más de 72 h. Si sale una urgencia, captúrala en Carga de OMEs como <b>Emergente</b>.</p>
+<div class="g" style="margin-top:10px"><label>CEDIS<select id="odCed"></select></label><label>Ver<select id="odVer"><option value="M">Movimientos</option><option value="L">Fugas legales</option><option value="T">Todo</option></select></label><label>Buscar<input id="odQ" placeholder="OME, tarea o cliente"></label></div>
+<label class="chk" style="border:0"><input type="checkbox" id="odOcu"><span>Ocultar las que ya están cargadas en una ruta</span></label>
+<div class="row" style="margin-top:4px"><button id="odAct" class="sec sm" type="button">Actualizar</button></div></div>
+<div class="kpi" id="odKpi"></div>
+<div class="box" id="odEmerBox" hidden><h3>Emergentes · últimos 7 días</h3><div id="odEmer"></div></div>
+<div id="odList"></div>
+<details class="box" id="odAdm" hidden><summary><b>Cargar extracto de Oracle desde la app (respaldo)</b></summary>
+<p class="muted">Normalmente lo carga Claude desde la PC de Adrián. Usa esto solo si hace falta: sube el Excel tal cual sale de Oracle (tareas abiertas). Lo que estaba abierto y ya no venga en el archivo se da por cerrado.</p>
+<div class="g"><label>Fecha y hora del extracto<input type="datetime-local" id="odCorte"></label><label>Archivo de Oracle<input type="file" id="odFile" accept=".xlsx,.xls,.csv"></label></div></details>
+</section>
+
 <section id="v-carga" style="--c:var(--red)">
 <div class="sh"><h2>Carga de OMEs del día</h2><p id="cargaInfo"></p></div>
 <div class="box"><label>Instalador asignado a la unidad<input id="fOper" list="dlOps" placeholder="Nombre del operador"></label></div>
@@ -128,8 +150,10 @@ fieldset{border:2px dashed var(--line);border-radius:12px;padding:10px;margin:10
 <fieldset id="fsRec"><legend id="lgRec">Equipo a recoger</legend><div class="g">
 <label>Cantidad<input id="fRecCant" type="number" min="1" inputmode="numeric" value="1"></label><label>Tipo de equipo<select id="fRecTipo" class="selTipo"></select></label><label class="otro" hidden>¿Qué equipo o refacción?<input id="fRecOtro" placeholder="Ej. Compresor, parrillas, lámpara"></label><label>Modelo<input id="fRecModelo"></label><label>Marca<input id="fRecMarca"></label><label>No. Económico<input id="fRecEco"></label><label>No. Serie<input id="fRecSerie"></label></div></fieldset>
 <label class="chk" style="border:0;color:var(--ink);font-size:15px"><input type="checkbox" id="fRuta"><span>La unidad ya está en ruta: avisar al operador como OME nueva</span></label>
+<label class="chk" style="border:0;color:var(--ink);font-size:15px"><input type="checkbox" id="fEmer"><span><b>Emergente</b>: se atiende fuera del orden de OME DAY. Se avisa al operador en la app y se prepara el mensaje para el grupo de WhatsApp.</span></label>
 <div class="row"><button id="fAdd" type="button">Agregar OME</button><button id="fCancel" class="sec" type="button" hidden>Cancelar edición</button></div>
 </div>
+<div class="box" id="fAviso" hidden style="border-left:8px solid #b00020"></div>
 <details class="box"><summary><b>Pegar lista de OMEs desde Excel u Oracle</b></summary>
 <p class="muted">Una OME por renglón, columnas separadas por tabulador: OME, Movimiento, NUD, Cliente, Dirección. Así quedan al copiar celdas de Excel.</p>
 <textarea id="fPaste" rows="5"></textarea><div class="row"><button id="fImport" class="sec" type="button">Importar lista</button></div></details>
@@ -409,8 +433,85 @@ async function mock(accion,d){
  if(accion==='folio'){if(!ok(d.cedis))return{ok:false,error:'Sin permiso para este CEDIS'};const k=d.prefijo+'-'+d.cedis,F=MK('folios')||{};F[k]=(F[k]||0)+1;MKs('folios',F);return{ok:true,folio:k+'-'+String(F[k]).padStart(5,'0')}}
  if(accion==='foto'){const id='m-'+uid();try{localStorage.setItem('liqmock-f-'+id,d.data)}catch(e){return{ok:false,error:'Sin espacio en el navegador para más fotos de prueba'}}return{ok:true,id}}
  if(accion==='verFoto')return{ok:true,data:localStorage.getItem('liqmock-f-'+d.id)};
+ if(accion==='omeDay'){if(u.rol!=='admin'&&u.rol!=='cap')return{ok:false,error:'OME DAY es para el analista y el administrador'};const M=MK('omeday')||{},corte=MK('omeCorte')||'';return{ok:true,corte,items:Object.values(M).filter(x=>(x.ab||x.fc===corte)&&(u.rol==='admin'||x.ced===u.cedis))}}
+ if(accion==='omeCarga'){if(u.rol!=='admin')return{ok:false,error:'Solo el administrador carga el extracto de Oracle'};if(!OME_CORTE.test(d.corte||''))return{ok:false,error:'Fecha de corte inválida (AAAA-MM-DD HH:MM)'};const ult=MK('omeCorte')||'';if(ult&&d.corte<ult&&!d.forzar)return{ok:false,error:'Este extracto ('+d.corte+') es más viejo que el último cargado ('+ult+'). No se cargó.'};
+  const M=MK('omeday')||{},res=omeMerge(M,d.filas||[],d.corte,Date.now());if(!res.nuevas&&!res.siguen&&!res.reabiertas)return{ok:false,error:'El archivo no trae movimientos ni fugas legales (CS_TAREAS_ADC_OMES). ¿Es el extracto de Oracle?'};MKs('omeday',M);MKs('omeCorte',d.corte);return{ok:true,res,corte:d.corte,items:Object.values(M)}}
  return{ok:false,error:'Acción desconocida'};
 }
+
+/* OME-CORE INICIO: reglas de OME DAY. La MISMA copia va en Code.gs y en index.html (modo prueba);
+   si cambias una, cambia la otra. Sin funciones de Apps Script ni del navegador: solo JavaScript.
+   Entra el extracto de tareas abiertas de Oracle tal cual (encabezados Number, Type, Status, Customer Name,
+   Resource Name, Document Name, Planned Start). Solo cuentan las tareas de CS_TAREAS_ADC_OMES_<CEDIS>:
+   movimientos (Comodato, Retiro, Retiro Venta Cero...) y fugas legales. Los servicios de reparación no entran. */
+const OME_SEDE = { CANCUN: "CUN", CANCUN_ELECTROPURA: "CUN", PUERTO_MORELOS: "CUN", PLAYA_DEL_CARMEN: "PDC",
+  PLAYA_DEL_CARMEN_SOLIDARIDAD: "PDC", SOLIDARIDAD: "PDC", COZUMEL: "CZM", CHETUMAL: "CHT", TIZMIN: "TIZ", TIZIMIN: "TIZ",
+  VALLADOLID: "VLD", CARRILLO_PUERTO: "CRP" };
+const OME_MES = { JAN: 1, ENE: 1, FEB: 2, MAR: 3, APR: 4, ABR: 4, MAY: 5, JUN: 6, JUL: 7, AUG: 8, AGO: 8, SEP: 9, SET: 9,
+  OCT: 10, NOV: 11, DEC: 12, DIC: 12 };
+const OME_ROJO = 72, OME_AMAR = 48;          // horas naturales desde la solicitud (decisión de Adrián, 2026-12-30)
+const OME_DIAS_CERRADAS = 60;                // las cerradas se guardan 60 días y luego se borran de la base
+const OME_CORTE = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/;
+const omeP2 = n => String(n).padStart(2, "0");
+// "2026-09-25 12:40:56", "2026-09-25T12:40", "28-DEC-2026 08:56:41" o "25/09/2026 12:40" → "AAAA-MM-DD HH:MM:SS"
+function omeFecha(v) {
+  const s = String(v == null ? "" : v).trim().toUpperCase();
+  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/), a, me, d;
+  if (m) { a = +m[1]; me = +m[2]; d = +m[3]; }
+  else if ((m = s.match(/^(\d{1,2})[-\/ ]([A-Z]{3})[A-Z]*[-\/ ](\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/))) { a = +m[3]; me = OME_MES[m[2]] || 0; d = +m[1]; }
+  else if ((m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/))) { a = +m[3]; me = +m[2]; d = +m[1]; }
+  else return "";
+  if (!(a > 2000 && me >= 1 && me <= 12 && d >= 1 && d <= 31)) return "";
+  return a + "-" + omeP2(me) + "-" + omeP2(d) + " " + omeP2(+m[4] || 0) + ":" + omeP2(+m[5] || 0) + ":" + omeP2(+m[6] || 0);
+}
+// Oracle trae la hora de Q. Roo (UTC-5 todo el año, sin horario de verano)
+const omeMs = f => f ? Date.parse(f.replace(" ", "T").slice(0, 19) + "-05:00") : NaN;
+function omeHoras(f, now) { const t = omeMs(f); return isFinite(t) ? (now - t) / 36e5 : null; }
+function omeSem(h) { return h == null ? "" : h > OME_ROJO ? "r" : h >= OME_AMAR ? "a" : "v"; }
+const omeNum = v => String(v == null ? "" : v).replace(/\.0+$/, "").replace(/\D/g, "");
+function omeCol(r, k) { if (k in r) return r[k]; const kk = Object.keys(r).find(x => x.trim().toLowerCase() === k.toLowerCase()); return kk ? r[kk] : ""; }
+// Un renglón del extracto → registro de OME DAY, o null si no es movimiento ni fuga legal
+function omeFila(r) {
+  if (!r || typeof r !== "object") return null;
+  const rec = String(omeCol(r, "Resource Name") || "").trim().toUpperCase().replace(/\s+/g, "_");
+  if (rec.indexOf("CS_TAREAS_ADC_OMES_") !== 0) return null;
+  const t = omeNum(omeCol(r, "Number"));
+  if (!t) return null;
+  const tipo = String(omeCol(r, "Type") || "").trim().slice(0, 60);
+  return { t, f: omeNum(omeCol(r, "Document Name")), ced: OME_SEDE[rec.slice(19)] || "", tipo,
+    fl: /legal|fuga/i.test(tipo) ? "L" : "M", est: String(omeCol(r, "Status") || "").trim().slice(0, 30),
+    pri: String(omeCol(r, "Priority") || "").trim().slice(0, 20), cli: String(omeCol(r, "Customer Name") || "").trim().replace(/^(PLANTA|CEDIS)\b.*$/i, "").slice(0, 120),
+    fs: omeFecha(omeCol(r, "Planned Start")) };
+}
+// Junta un extracto (filas) con la base M ({tarea: registro}). corte = "AAAA-MM-DD HH:MM" del extracto.
+// Lo que estaba abierto y ya no viene en el extracto se da por cerrado en Oracle (fc = corte).
+function omeMerge(M, filas, corte, now) {
+  const res = { nuevas: 0, siguen: 0, cerradas: 0, reabiertas: 0, ignoradas: 0, sinCedis: 0, abiertas: 0, aviso: "" };
+  const antes = Object.keys(M).filter(k => M[k].ab).length, vistos = {};
+  (filas || []).forEach(r => {
+    const x = omeFila(r);
+    if (!x) { res.ignoradas++; return; }
+    if (!x.ced) { res.sinCedis++; return; }
+    if (vistos[x.t]) return;
+    vistos[x.t] = 1;
+    const p = M[x.t];
+    if (!p) { x.v1 = corte; x.vu = corte; x.ab = 1; M[x.t] = x; res.nuevas++; return; }
+    if (p.ab) res.siguen++; else { res.reabiertas++; delete p.fc; }
+    const fs = x.fs || p.fs, cli = x.cli || p.cli;
+    Object.assign(p, x, { fs, cli, vu: corte, ab: 1 });
+  });
+  const n = Object.keys(vistos).length;
+  if (antes > 10 && n < antes * 0.4)
+    res.aviso = "El extracto trae " + n + " movimientos y había " + antes + " abiertos: parece incompleto. No se cerró ninguno; revisa que sea el extracto completo de Q. Roo.";
+  else Object.keys(M).forEach(k => { const p = M[k]; if (p.ab && !vistos[k]) { p.ab = 0; p.fc = corte; res.cerradas++; } });
+  const lim = now - OME_DIAS_CERRADAS * 864e5;
+  Object.keys(M).forEach(k => { const p = M[k]; if (!p.ab && omeMs(p.fc + ":00") < lim) delete M[k]; });
+  res.abiertas = Object.keys(M).filter(k => M[k].ab).length;
+  return res;
+}
+// Orden de atención: primero en entrar, primero en ejecutarse (sin fecha al final)
+function omeOrden(a, b) { return (a.fs || "9999") < (b.fs || "9999") ? -1 : (a.fs || "9999") > (b.fs || "9999") ? 1 : (a.t < b.t ? -1 : 1); }
+/* OME-CORE FIN */
 
 /* catálogos */
 const C=()=>S.cfg||{};
@@ -452,7 +553,7 @@ function applyRole(){
  go(r==='op'?'liq':rp?rv:r==='cap'&&['cat','repa','alm'].includes(S.view)?'carga':S.view);
 }
 function go(v){S.view=v;document.querySelectorAll('.st').forEach(b=>{if(b.dataset.v===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
- document.querySelectorAll('main section').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));refresh(true);programar();if(v==='rep')cargarUni();if(v==='repa')cargarRep();if(v==='alm')cargarAlm()}
+ document.querySelectorAll('main section').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));refresh(true);programar();if(v==='omeday')cargarOD();if(v==='rep')cargarUni();if(v==='repa')cargarRep();if(v==='alm')cargarAlm()}
 document.querySelectorAll('.st').forEach(b=>b.onclick=()=>go(b.dataset.v));
 
 const fmtT=t=>{try{return new Date(t).toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:TZ[S.ced]||'America/Cancun'})}catch(e){const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())}};
@@ -476,6 +577,7 @@ const ctxTxt=r=>`${CED[S.ced]} · Unidad ${S.uni||'sin indicar'}${placas(S.uni)?
 function refresh(force){
  const r=cur();alertNew(r);
  ['cargaInfo','salInfo','liqInfo','entInfo','cancInfo','cierreInfo'].forEach(i=>$(i).textContent=ctxTxt(r));
+ if(S.view==='omeday'){const a=document.activeElement;if(force||!(a&&a.closest&&a.closest('#v-omeday')&&a.tagName==='INPUT'))rOD()}
  if(S.view==='carga')rCarga(r);
  if(S.view==='canc')rCanc(r);
  if(S.view==='salida'){rCand('S',r);rVales('S',r)}
@@ -503,11 +605,13 @@ function rCarga(r){
  const k=rid();if(S.lastRid!==k){S.lastRid=k;S.rutaTocada=false}
  if(!S.rutaTocada)$('fRuta').checked=!!(r&&Object.values(r.vales||{}).some(v=>v.tipo==='S'));
  const os=omesOf(r);
- $('cargaList').innerHTML=os.length?os.map(o=>`<tr><td><b>${esc(o.ome)}</b></td><td><span class="tag t-${esc(o.tipo)}">${esc(o.tipo)}</span></td><td>${esc(o.nud)}</td><td>${esc(o.cli)}<div class="muted">${esc(o.dir)}</div></td><td>${o.ent?'<div>Entrega: '+esc(eqTxt(o.ent))+'</div>':''}${o.rec?'<div>'+(o.tipo==='Preventivo'?'Equipo: ':'Recoge: ')+esc(eqTxt(o.rec))+'</div>':''}${CUENTA.includes(o.tipo)?'<div class="muted">Cuenta '+esc(o.cnt||1)+' mov.</div>':''}</td><td class="${o.estado==='No realizado'?'e-No':'e-'+esc(o.estado||'Pendiente')}">${esc(o.estado||'Pendiente')}${o.vs?'<div class="muted">'+esc(o.vs)+'</div>':''}${o.enRuta?'<div class="muted">Agregada en ruta · '+(o.visto?'Enterado '+esc(o.visto):'<b style="color:var(--red)">Sin confirmar</b>')+'</div>':''}</td><td>${CANC.includes(o.tipo)?`<button class="sm" data-ca="${esc(o.id)}">${o.ca?'Cancelación '+esc(o.ca.folio):'Vale de cancelación'}</button> `:''}<button class="sec sm" data-ed="${esc(o.id)}">Editar</button> <button class="sec sm" data-del="${esc(o.id)}">Quitar</button></td></tr>`).join(''):`<tr><td colspan="7"><div class="empty">${S.uni?'Sin OMEs cargadas para esta unidad y fecha.':'Indica la unidad arriba para empezar.'}</div></td></tr>`;
+ const av=S.aviso&&os.find(o=>o.id===S.aviso);$('fAviso').hidden=!av;
+ if(av)$('fAviso').innerHTML=`<h3 style="margin:0 0 6px">Avisa al grupo de WhatsApp</h3><p class="muted" style="margin:0">OME ${esc(av.ome)} · ${esc(av.tipo)} ${av.emer?'emergente':'de última hora'}. Al operador ya le sale en la app como OME nueva; toca el botón, elige el grupo de movimientos y envía.</p><div class="row"><button type="button" data-wa="${esc(av.id)}">Enviar aviso por WhatsApp</button><button type="button" class="sec" data-wa-x="1">Cerrar</button></div>`;
+ $('cargaList').innerHTML=os.length?os.map(o=>`<tr><td><b>${esc(o.ome)}</b>${o.emer?'<div><span class="tag t-emer">EMERGENTE</span></div>':''}</td><td><span class="tag t-${esc(o.tipo)}">${esc(o.tipo)}</span></td><td>${esc(o.nud)}</td><td>${esc(o.cli)}<div class="muted">${esc(o.dir)}</div></td><td>${o.ent?'<div>Entrega: '+esc(eqTxt(o.ent))+'</div>':''}${o.rec?'<div>'+(o.tipo==='Preventivo'?'Equipo: ':'Recoge: ')+esc(eqTxt(o.rec))+'</div>':''}${CUENTA.includes(o.tipo)?'<div class="muted">Cuenta '+esc(o.cnt||1)+' mov.</div>':''}</td><td class="${o.estado==='No realizado'?'e-No':'e-'+esc(o.estado||'Pendiente')}">${esc(o.estado||'Pendiente')}${o.vs?'<div class="muted">'+esc(o.vs)+'</div>':''}${o.enRuta?'<div class="muted">Agregada en ruta · '+(o.visto?'Enterado '+esc(o.visto):'<b style="color:var(--red)">Sin confirmar</b>')+'</div>':''}</td><td>${o.emer||o.enRuta?`<button class="sm" data-wa="${esc(o.id)}">Aviso WhatsApp</button> `:''}${CANC.includes(o.tipo)?`<button class="sm" data-ca="${esc(o.id)}">${o.ca?'Cancelación '+esc(o.ca.folio):'Vale de cancelación'}</button> `:''}<button class="sec sm" data-ed="${esc(o.id)}">Editar</button> <button class="sec sm" data-del="${esc(o.id)}">Quitar</button></td></tr>`).join(''):`<tr><td colspan="7"><div class="empty">${S.uni?'Sin OMEs cargadas para esta unidad y fecha.':'Indica la unidad arriba para empezar.'}</div></td></tr>`;
 }
 $('fOper').onchange=()=>upd({operador:val('fOper')}).then(()=>toast('Instalador guardado')).catch(err);
 function eqForm(p){const e={};FE.forEach(f=>e[f.toLowerCase()]=val('f'+p+f));e.tipo=leeTipo($('f'+p+'Tipo'));e.cant=Math.max(1,parseInt(e.cant,10)||1);return e}
-function clearForm(){$('fCnt').value=1;['fOme','fNud','fCli','fDir','fEntModelo','fEntMarca','fEntEco','fEntSerie','fRecModelo','fRecMarca','fRecEco','fRecSerie'].forEach(i=>$(i).value='');['Ent','Rec'].forEach(p=>{$('f'+p+'Cant').value=1;ponTipo($('f'+p+'Tipo'),'')});S.edit=null;$('fTitle').textContent='Agregar OME';$('fAdd').textContent='Agregar OME';$('fCancel').hidden=true}
+function clearForm(){$('fCnt').value=1;['fOme','fNud','fCli','fDir','fEntModelo','fEntMarca','fEntEco','fEntSerie','fRecModelo','fRecMarca','fRecEco','fRecSerie'].forEach(i=>$(i).value='');['Ent','Rec'].forEach(p=>{$('f'+p+'Cant').value=1;ponTipo($('f'+p+'Tipo'),'')});$('fEmer').checked=false;S.edit=null;$('fTitle').textContent='Agregar OME';$('fAdd').textContent='Agregar OME';$('fCancel').hidden=true}
 $('fCancel').onclick=clearForm;
 $('fAdd').onclick=async()=>{
  const o={ome:val('fOme'),tipo:$('fTipo').value,nud:val('fNud'),cli:val('fCli'),dir:val('fDir')};
@@ -516,13 +620,17 @@ $('fAdd').onclick=async()=>{
  if((o.ent&&!o.ent.tipo)||(o.rec&&!o.rec.tipo))return toast('Selecciona el tipo de equipo');
  const r=cur(),id=S.edit||uid(),prev=S.edit&&r&&r.omes&&r.omes[id];
  o.ts=prev&&prev.ts||Date.now();if(!prev)o.estado='Pendiente';
- if(!prev&&$('fRuta').checked)o.enRuta=Date.now();
+ o.emer=$('fEmer').checked?(prev&&prev.emer||Date.now()):null;
+ /* emergente o de última hora: al operador le sale como OME nueva (aviso rojo + Enterado) */
+ const avisar=!prev&&($('fRuta').checked||o.emer);if(avisar)o.enRuta=Date.now();
+ if(prev&&o.emer&&!prev.enRuta)o.enRuta=Date.now();
  const b=$('fAdd');b.disabled=true;
- try{await upd({omes:{[id]:o}});toast(prev?'OME actualizada':CANC.includes(o.tipo)?'OME agregada. Genera su vale de cancelación antes de que salga la ruta.':'OME agregada');clearForm();$('fOme').focus()}catch(e){err(e)}finally{b.disabled=false}
+ try{await upd({omes:{[id]:o}});if(avisar||(prev&&o.emer&&!prev.emer))S.aviso=id;toast(prev?'OME actualizada':CANC.includes(o.tipo)?'OME agregada. Genera su vale de cancelación antes de que salga la ruta.':'OME agregada');clearForm();refresh();if(S.aviso===id)$('fAviso').scrollIntoView({block:'center'});else $('fOme').focus()}catch(e){err(e)}finally{b.disabled=false}
 };
 $('cargaList').onclick=async e=>{
- const r=cur();const ed=e.target.dataset.ed,dl=e.target.dataset.del;
- if(ed){const o=r.omes[ed];S.edit=ed;$('fOme').value=o.ome||'';$('fTipo').value=o.tipo;$('fNud').value=o.nud||'';$('fCli').value=o.cli||'';$('fDir').value=o.dir||'';$('fCnt').value=o.cnt||1;
+ const r=cur();const ed=e.target.dataset.ed,dl=e.target.dataset.del,wa=e.target.dataset.wa;
+ if(wa&&r&&r.omes&&r.omes[wa])return window.open('https://wa.me/?text='+encodeURIComponent(avisoTxt(Object.assign({id:wa},r.omes[wa]),r)),'_blank','noopener');
+ if(ed){const o=r.omes[ed];S.edit=ed;$('fOme').value=o.ome||'';$('fTipo').value=o.tipo;$('fNud').value=o.nud||'';$('fCli').value=o.cli||'';$('fDir').value=o.dir||'';$('fCnt').value=o.cnt||1;$('fEmer').checked=!!o.emer;
   ['Ent','Rec'].forEach(p=>{const q=o[p.toLowerCase()]||{};FE.forEach(f=>{const k=f.toLowerCase();if(k==='tipo')ponTipo($('f'+p+'Tipo'),q.tipo||'');else $('f'+p+f).value=q[k]||(k==='cant'?1:'')})});
   syncFs();$('fTitle').textContent='Editar OME '+(o.ome||'');$('fAdd').textContent='Guardar cambios';$('fCancel').hidden=false;$('fOme').scrollIntoView({block:'center'});$('fOme').focus()}
  if(dl){const o=r.omes[dl];if(o.vs||o.ve||(o.estado&&o.estado!=='Pendiente'))return toast('No se puede quitar: ya tiene vale o liquidación');
@@ -593,7 +701,7 @@ function rLiq(r){
  const n=k=>os.filter(o=>(o.estado||'Pendiente')===k).length;
  $('liqKpi').innerHTML=`<div><b>${os.length}</b>Asignadas</div><div><b>${n('Realizado')}</b>Realizadas</div><div><b>${n('No realizado')}</b>No realizadas</div><div><b>${n('Pendiente')}</b>Pendientes</div>`;
  $('liqList').innerHTML=os.length?os.map(o=>{const est=o.estado==='Realizado'?'ok':o.estado==='No realizado'?'no':'';return `<article class="card" data-id="${esc(o.id)}" data-est="${est}"${o.enRuta&&!o.visto?' data-new':''}>
-<div class="ch"><b>OME ${esc(o.ome)}</b><span class="tag t-${esc(o.tipo)}">${esc(o.tipo)}</span>${o.enRuta?'<span class="tag" style="background:var(--red)">'+(o.visto?'Agregada en ruta':'NUEVA')+'</span>':''}<span class="${o.estado==='No realizado'?'e-No':'e-'+esc(o.estado||'Pendiente')}">${esc(o.estado||'Pendiente')}${o.hora?' · '+esc(o.hora):''}</span></div>
+<div class="ch"><b>OME ${esc(o.ome)}</b><span class="tag t-${esc(o.tipo)}">${esc(o.tipo)}</span>${o.emer?'<span class="tag t-emer">EMERGENTE</span>':''}${o.enRuta?'<span class="tag" style="background:var(--red)">'+(o.visto?'Agregada en ruta':'NUEVA')+'</span>':''}<span class="${o.estado==='No realizado'?'e-No':'e-'+esc(o.estado||'Pendiente')}">${esc(o.estado||'Pendiente')}${o.hora?' · '+esc(o.hora):''}</span></div>
 <p><b>${esc(o.cli)}</b>${o.nud?' · NUD '+esc(o.nud):''}<br><span class="muted">${esc(o.dir)}</span></p>
 ${o.ent?'<p class="muted">Entregar: '+esc(eqTxt(o.ent))+'</p>':''}${o.rec?'<p class="muted">'+(o.tipo==='Preventivo'?'Equipo: ':'Recoger: ')+esc(eqTxt(o.rec))+'</p>':''}${CANC.includes(o.tipo)?'<p class="muted">Hoja de cancelación: <b>'+(o.ca?esc(o.ca.folio):'sin folio, pídela al analista')+'</b> · dos tantos firmados por ti y por el cliente, se haga o no el retiro</p>':''}
 ${o.llegada||o.fin?'<div class="tm">'+(o.llegada?'Llegó '+fmtT(o.llegada):'')+(o.fin?' · Terminó '+fmtT(o.fin):'')+(o.gps?' · '+mapA(o.gps):'')+'</div>':''}
@@ -2235,6 +2343,81 @@ va.addEventListener('change',async e=>{const t=e.target,ds=t.dataset;
    await alGuardar({refs},null,refs.length+' refacciones cargadas')}catch(x){err(x)}}});
 $('alQ').oninput=e=>{AL.q=e.target.value;AL.lim=60;rAlm(true);$('alQ').focus()};
 
+/* OME DAY: movimientos y fugas legales abiertos en Oracle, del más viejo al más reciente (primero en entrar, primero en ejecutarse).
+   La base la alimenta Claude con el extracto de Oracle (acción omeCarga); aquí se cruza con las rutas de la app para saber cuáles ya se programaron. */
+const OD={items:[],corte:'',rutas:{},ok:false,cargando:false,err:'',ced:'',ver:'M',ocu:false,q:''};
+const odTipo=t=>/legal|fuga/i.test(t)?'Legal':/retiro/i.test(t)?'Retiro':/reemplazo/i.test(t)?'Reemplazo':'Instalación';
+const odDur=h=>h==null?'Sin fecha':h<48?Math.floor(h)+' h':Math.floor(h/24)+' d '+Math.floor(h%24)+' h';
+const odFs=f=>f?dmy(f.slice(0,10))+' '+f.slice(11,16):'sin fecha';
+const SEM_TXT={r:'Vencida, más de 72 h',a:'Por vencer, 48 a 72 h',v:'En tiempo, menos de 48 h'};
+async function cargarOD(){
+ if(OD.cargando||!SES.rol)return;OD.cargando=true;
+ const h=new Date(),de=new Date(h),a=new Date(h);de.setDate(de.getDate()-21);a.setDate(a.getDate()+7);
+ try{const[j,r]=await Promise.all([api('omeDay',{}),api('rutas',{desde:ymd(de),hasta:ymd(a),cedis:SES.rol==='admin'?'':S.ced})]);
+  OD.items=j.items||[];OD.corte=j.corte||'';OD.rutas=r.rutas||{};OD.ok=true;OD.err=''}
+ catch(e){OD.err=e.message||'Error'}finally{OD.cargando=false;if(S.view==='omeday')rOD()}
+}
+/* OMEs de las rutas (21 días atrás a 7 adelante) por número: la más reciente gana. También junta las emergentes. */
+function odProg(){const P={},E=[];
+ for(const r of Object.values(OD.rutas)){for(const[id,o]of Object.entries(r.omes||{})){if(!o||o.del)continue;
+  const x={id,fecha:r.fecha,ced:r.cedis,uni:r.unidad,op:r.operador||'',est:o.estado||'Pendiente',ome:o.ome,tipo:o.tipo,cli:o.cli,emer:o.emer,visto:o.visto},n=omeNum(o.ome);
+  if(n&&(!P[n]||P[n].fecha<=x.fecha))P[n]=x;if(o.emer)E.push(x)}}
+ return{P,E}}
+function rOD(){
+ const adm=SES.rol==='admin',now=Date.now(),{P,E}=odProg();
+ const sel=$('odCed');if(!sel.options.length)sel.innerHTML='<option value="">Todos los CEDIS</option>'+Object.entries(CED).map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
+ if(!adm)OD.ced=S.ced;sel.value=OD.ced;sel.disabled=!adm;$('odAdm').hidden=!adm;
+ $('odInfo').textContent=OD.err&&!OD.ok?'No se pudo cargar: '+OD.err:!OD.ok?'Cargando…':OD.corte?'Corte de Oracle: '+odFs(OD.corte)+' · el semáforo corre en vivo':'Todavía no se ha cargado ningún extracto de Oracle';
+ const enCed=x=>!OD.ced||x.ced===OD.ced;
+ let L=OD.items.filter(x=>x.ab&&enCed(x)&&(OD.ver==='T'||x.fl===OD.ver)).map(x=>Object.assign({},x,{h:omeHoras(x.fs,now),p:P[x.f]||P[x.t]||null}));
+ L.forEach(x=>x.s=omeSem(x.h));L.sort(omeOrden);
+ L.forEach((x,i)=>x.n=i+1);   // lugar en la fila, antes de filtrar por búsqueda
+ const c=k=>L.filter(x=>x.s===k).length,prog=L.filter(x=>x.p&&x.p.est!=='No realizado').length;
+ const cerr=OD.items.filter(x=>!x.ab&&x.fc===OD.corte&&enCed(x)&&(OD.ver==='T'||x.fl===OD.ver)).length;
+ $('odKpi').innerHTML=`<div><b>${L.length}</b>Abiertas en Oracle</div><div><b style="color:var(--red)">${c('r')}</b>Más de 72 h</div><div><b style="color:#b07a00">${c('a')}</b>48 a 72 h</div><div><b style="color:var(--grn)">${c('v')}</b>Menos de 48 h</div><div><b>${prog}</b>Ya en una ruta</div><div><b>${cerr}</b>Cerradas en el último corte</div>`;
+ const q=OD.q.trim().toLowerCase();
+ let V=L;if(q)V=V.filter(x=>[x.f,x.t,x.cli,x.tipo].some(v=>String(v||'').toLowerCase().includes(q)));if(OD.ocu)V=V.filter(x=>!x.p||x.p.est==='No realizado');
+ $('odList').innerHTML=!OD.ok?'<div class="empty">'+(OD.err?esc(OD.err):'Cargando…')+'</div>':V.length?V.map(x=>{const p=x.p;
+  const pr=!p?'':p.est==='Realizado'?`<div class="odp">Realizada en ruta ${dmy(p.fecha)} · Unidad ${esc(p.uni)}${p.op?' · '+esc(p.op):''}. <b>Sigue abierta en Oracle: falta cerrarla.</b></div>`
+   :p.est==='No realizado'?`<div class="odp no">Visita en falso ${dmy(p.fecha)} · Unidad ${esc(p.uni)}${p.op?' · '+esc(p.op):''}: hay que reprogramarla.</div>`
+   :`<div class="odp">Programada ${dmy(p.fecha)} · Unidad ${esc(p.uni)}${p.op?' · '+esc(p.op):''} · ${esc(p.est)}${p.emer?' · EMERGENTE':''}</div>`;
+  return `<article class="od s-${x.s}"><div class="odh"><span class="sem s-${x.s}" title="${SEM_TXT[x.s]||''}"></span><b>${x.n}. OME ${esc(x.f||'s/n')}</b><span class="tag t-${odTipo(x.tipo)}">${esc(x.tipo)}</span>${adm&&!OD.ced?'<span class="muted" style="margin:0">'+esc(CED[x.ced]||x.ced)+'</span>':''}<span class="odt">${odDur(x.h)}</span></div>
+<div class="muted">Solicitada ${odFs(x.fs)} · Tarea Oracle ${esc(x.t)} · ${esc(x.est)}${x.cli?' · '+esc(x.cli):''}</div>${pr}
+${!p||p.est==='No realizado'?`<div class="row" style="margin-top:6px"><button class="sm" type="button" data-odp="${esc(x.t)}">${p?'Reprogramar':'Programar'} en Carga de OMEs</button></div>`:''}</article>`}).join(''):'<div class="empty">'+(OD.items.length?'Nada que mostrar con estos filtros.':'Sin movimientos abiertos: falta cargar el extracto de Oracle.')+'</div>';
+ const hace=ymd(new Date(now-7*864e5)),EM=E.filter(x=>x.fecha>=hace&&enCed(x)).sort((a,b)=>a.fecha<b.fecha?1:-1);
+ $('odEmerBox').hidden=!EM.length;
+ $('odEmer').innerHTML=EM.map(x=>`<div class="od s-r"><div class="odh"><span class="tag t-emer">EMERGENTE</span><b>OME ${esc(x.ome||'s/n')}</b><span class="tag t-${esc(x.tipo)}">${esc(x.tipo)}</span><span class="odt">${esc(x.est)}</span></div><div class="muted">${dmy(x.fecha)} · ${esc(CED[x.ced]||x.ced)} · Unidad ${esc(x.uni)}${x.op?' · '+esc(x.op):''}${x.cli?' · '+esc(x.cli):''} · ${x.visto?'Operador enterado '+esc(x.visto):'<b style="color:var(--red)">Operador sin confirmar</b>'}</div></div>`).join('');
+}
+$('odCed').onchange=e=>{OD.ced=e.target.value;rOD()};
+$('odVer').onchange=e=>{OD.ver=e.target.value;rOD()};
+$('odOcu').onchange=e=>{OD.ocu=e.target.checked;rOD()};
+$('odQ').oninput=e=>{OD.q=e.target.value;rOD()};
+$('odAct').onclick=()=>cargarOD();
+$('odList').onclick=e=>{const t=e.target.dataset.odp;if(!t)return;const x=OD.items.find(i=>i.t===t);if(!x)return;
+ if(SES.rol==='admin'&&x.ced&&x.ced!==S.ced){S.ced=x.ced;$('xCed').value=x.ced;saveLS();fillLists();S.rutas={};cargar()}
+ go('carga');clearForm();$('fOme').value=x.f||x.t;$('fTipo').value=odTipo(x.tipo);syncFs();if(x.cli)$('fCli').value=x.cli;
+ $('fOme').scrollIntoView({block:'center'});toast((S.uni?'':'Elige la unidad arriba. ')+'OME '+(x.f||x.t)+': completa cliente, NUD y equipo y toca Agregar OME')};
+/* respaldo: el admin sube el Excel de Oracle tal cual; las fechas se mandan como texto AAAA-MM-DD HH:MM:SS */
+$('odCorte').value=ymd(new Date())+'T'+hm();
+$('odFile').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+ try{const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true});
+  const filas=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:'',raw:true}).map(r=>{const o={};for(const[k,v]of Object.entries(r))o[k]=v instanceof Date?ymd(v)+' '+pad(v.getHours())+':'+pad(v.getMinutes())+':'+pad(v.getSeconds()):v;return o});
+  const n=filas.map(omeFila).filter(Boolean).length;if(!n)throw new Error('El archivo no trae movimientos ni fugas legales (CS_TAREAS_ADC_OMES). ¿Es el extracto de Oracle?');
+  const corte=($('odCorte').value||'').replace('T',' ').slice(0,16);
+  if(!confirm(filas.length+' renglones, '+n+' movimientos y fugas legales. Corte '+odFs(corte)+'. Lo que estaba abierto y no venga en este archivo se dará por cerrado. ¿Cargar?'))return;
+  const j=await api('omeCarga',{filas,corte}),s=j.res;OD.items=j.items||[];OD.corte=j.corte;rOD();
+  toast(`Cargado: ${s.nuevas} nuevas, ${s.cerradas} cerradas, ${s.siguen} siguen abiertas${s.reabiertas?', '+s.reabiertas+' reabiertas':''}.`+(s.aviso?' '+s.aviso:''));cargarOD()}catch(x){err(x)}};
+
+/* aviso de OME emergente o de última hora para el grupo de WhatsApp (el capturista elige el grupo y envía) */
+function avisoTxt(o,r){
+ const cl=o.emer?'EMERGENTE':'DE ÚLTIMA HORA',pl=placas(S.uni);
+ return ['*⚠️ '+String(o.tipo||'MOVIMIENTO').toUpperCase()+' '+cl+'*',CED[S.ced]+' · Unidad '+(S.uni||'sin indicar')+(pl?' ('+pl+')':''),'Operador: '+(r&&r.operador||'sin asignar'),'OME: '+(o.ome||'sin número'),
+  o.cli?'Cliente: '+o.cli+(o.nud?' · NUD '+o.nud:''):(o.nud?'NUD: '+o.nud:''),o.dir?'Dirección: '+o.dir:'',o.ent&&ENT.includes(o.tipo)?'Entregar: '+eqTxt(o.ent):'',o.rec&&RECOGE.includes(o.tipo)?'Recoger: '+eqTxt(o.rec):'',
+  'Fecha: '+dmy(S.fecha)+' · '+hm(),'Ya está en tu app, en Liquidación: toca «Enterado» para confirmar.'].filter(Boolean).join('\n')}
+$('fAviso').onclick=e=>{const r=cur(),wa=e.target.dataset.wa;
+ if(e.target.dataset.waX){S.aviso=null;$('fAviso').hidden=true;return}
+ if(wa&&r&&r.omes&&r.omes[wa]){window.open('https://wa.me/?text='+encodeURIComponent(avisoTxt(Object.assign({id:wa},r.omes[wa]),r)),'_blank','noopener');S.aviso=null;$('fAviso').hidden=true}};
+
 /* datos: carga por fecha y CEDIS (el operador solo su unidad) y se vuelve a pedir cada 30 s en Liquidación, 60 s en lo demás */
 function setCfg(c){S.cfg=c||null;S.cfgOk=true;try{localStorage.setItem('liq-cfg',JSON.stringify(c||{}))}catch(e){}fillCat();fillLists();refresh()}
 const ctxKey=()=>S.fecha+'|'+S.ced+(SES.rol==='op'?'|'+S.uni:'');
@@ -2244,6 +2427,7 @@ async function cargar(sil){
  if(S.view==='repa')return cargarRep(sil);
  if(S.view==='alm')return cargarAlm(sil);
  if(esRep())return;
+ if(S.view==='omeday'&&sil)cargarOD();
  if(SES.rol==='op'&&!S.uni){S.rutas={};return refresh()}
  if(cargando&&sil)return;cargando=true;
  const g=S.gen,k=ctxKey();
