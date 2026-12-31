@@ -122,14 +122,22 @@ fieldset{border:2px dashed var(--line);border-radius:12px;padding:10px;margin:10
 .od .odh{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}.od .odt{margin-left:auto;font-weight:800;font-size:15px}.od .muted{margin-top:4px}
 .odp{margin-top:6px;font-size:14px;padding:4px 8px;border-radius:8px;background:light-dark(#e8f5e9,#15291b)}.odp.no{background:light-dark(#fdecea,#2c1716)}
 .tag.t-emer{background:#b00020}
+.odc{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,128px),1fr));gap:8px;margin:0 0 14px}
+.odc button{all:unset;box-sizing:border-box;cursor:pointer;background:var(--card);border-radius:12px;padding:8px 10px;border:3px solid transparent}
+.odc button[aria-pressed=true]{border-color:#2e7d32}.odc button:focus-visible{outline:3px solid var(--blue)}
+.odc b{display:block;font-size:14px}.odc .ab{font-size:24px;font-weight:800;line-height:1.1}.odc .ss{display:flex;gap:8px;font-size:14px;font-weight:800;align-items:center}.odc .ss span{display:flex;gap:3px;align-items:center}
+.odtab th[data-k]{cursor:pointer;user-select:none}.odtab th[data-k]:hover{color:var(--ink)}.odtab th[aria-sort] {color:var(--ink)}
+.odtab td{vertical-align:middle}.odtab tr.s-r td:first-child{box-shadow:inset 6px 0 var(--red)}.odtab tr.s-a td:first-child{box-shadow:inset 6px 0 var(--amb)}.odtab tr.s-v td:first-child{box-shadow:inset 6px 0 var(--grn)}
+.odtab .no{color:var(--red);font-weight:700}.odtab .okr{color:#b07a00;font-weight:700}
 </style>
 <section id="v-omeday" style="--c:#2e7d32">
 <div class="sh"><h2>OME DAY</h2><p id="odInfo"></p></div>
 <div class="box"><p class="muted" style="margin:0">Movimientos y fugas legales abiertos en Oracle, <b>del más viejo al más reciente</b>: primero en entrar, primero en ejecutarse. Semáforo en horas naturales desde la solicitud: <span class="sem s-v"></span> menos de 48 h · <span class="sem s-a"></span> de 48 a 72 h · <span class="sem s-r"></span> más de 72 h. Si sale una urgencia, captúrala en Carga de OMEs como <b>Emergente</b>.</p>
 <div class="g" style="margin-top:10px"><label>CEDIS<select id="odCed"></select></label><label>Ver<select id="odVer"><option value="M">Movimientos</option><option value="L">Fugas legales</option><option value="T">Todo</option></select></label><label>Buscar<input id="odQ" placeholder="OME, tarea o cliente"></label></div>
 <label class="chk" style="border:0"><input type="checkbox" id="odOcu"><span>Ocultar las que ya están cargadas en una ruta</span></label>
-<div class="row" style="margin-top:4px"><button id="odAct" class="sec sm" type="button">Actualizar</button></div></div>
+<div class="row" style="margin-top:4px"><button id="odAct" class="sec sm" type="button">Actualizar</button><button id="odVista" class="sec sm" type="button"></button><button id="odXls" class="sm" type="button">Descargar Excel</button></div></div>
 <div class="kpi" id="odKpi"></div>
+<div class="odc" id="odCeds"></div>
 <div class="box" id="odEmerBox" hidden><h3>Emergentes · últimos 7 días</h3><div id="odEmer"></div></div>
 <div id="odList"></div>
 <details class="box" id="odAdm" hidden><summary><b>Cargar extracto de Oracle desde la app (respaldo)</b></summary>
@@ -2367,31 +2375,70 @@ function odProg(){const P={},E=[];
   const x={id,fecha:r.fecha,ced:r.cedis,uni:r.unidad,op:r.operador||'',est:o.estado||'Pendiente',ome:o.ome,tipo:o.tipo,cli:o.cli,emer:o.emer,visto:o.visto},n=omeNum(o.ome);
   if(n&&(!P[n]||P[n].fecha<=x.fecha))P[n]=x;if(o.emer)E.push(x)}}
  return{P,E}}
+/* estado de la OME en las rutas de la app, en texto (tabla, tarjetas y Excel) */
+const odEst=p=>!p?'Sin programar':p.est==='Realizado'?'Realizada en ruta · sigue abierta en Oracle':p.est==='No realizado'?'Visita en falso · reprogramar':'Programada · '+p.est;
+const odEstK=p=>!p?0:p.est==='No realizado'?1:p.est==='Realizado'?3:2;   // orden de la columna "Estado en ruta"
+OD.vista=(()=>{try{return localStorage.getItem('liq-odvista')}catch(e){return null}})()||(matchMedia('(min-width:900px)').matches?'t':'c');
+OD.sort={k:'n',d:1};
+/* calcula todo lo que ven el tablero, la tabla, las tarjetas y el Excel */
+function odDatos(){
+ const now=Date.now(),{P,E}=odProg(),adm=SES.rol==='admin';if(!adm)OD.ced=S.ced;
+ const enVer=x=>OD.ver==='T'||x.fl===OD.ver;
+ const T=OD.items.filter(x=>x.ab&&enVer(x)&&(adm||x.ced===S.ced)).map(x=>Object.assign({},x,{h:omeHoras(x.fs,now),p:P[x.f]||P[x.t]||null}));
+ T.forEach(x=>x.s=omeSem(x.h));T.sort(omeOrden);
+ const pos={};T.forEach(x=>{pos[x.ced]=(pos[x.ced]||0)+1;x.n=pos[x.ced]});   // lugar en la fila de su CEDIS (PEPS)
+ const L=T.filter(x=>!OD.ced||x.ced===OD.ced);
+ const q=OD.q.trim().toLowerCase();let V=L;
+ if(q)V=V.filter(x=>[x.f,x.t,x.cli,x.tipo].some(v=>String(v||'').toLowerCase().includes(q)));
+ if(OD.ocu)V=V.filter(x=>!x.p||x.p.est==='No realizado');
+ const k=OD.sort.k,d=OD.sort.d,val=x=>k==='h'?(x.h==null?-1:x.h):k==='est'?odEstK(x.p):k==='ced'?CED[x.ced]||x.ced:k==='n'?(OD.ced?x.n:-(x.h==null?-1:x.h)):String(x[k]||'');
+ V=V.slice().sort((a,b)=>{const A=val(a),B=val(b);return(A<B?-1:A>B?1:omeOrden(a,b))*d});
+ return{now,E,adm,T,L,V}}
 function rOD(){
- const adm=SES.rol==='admin',now=Date.now(),{P,E}=odProg();
+ const{now,E,adm,T,L,V}=odDatos();
  const sel=$('odCed');if(!sel.options.length)sel.innerHTML='<option value="">Todos los CEDIS</option>'+Object.entries(CED).map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
- if(!adm)OD.ced=S.ced;sel.value=OD.ced;sel.disabled=!adm;$('odAdm').hidden=!adm;
+ sel.value=OD.ced;sel.disabled=!adm;$('odAdm').hidden=!adm;
+ $('odVista').textContent=OD.vista==='t'?'Ver como tarjetas':'Ver como tabla';
  $('odInfo').textContent=OD.err&&!OD.ok?'No se pudo cargar: '+OD.err:!OD.ok?'Cargando…':OD.corte?'Corte de Oracle: '+odFs(OD.corte)+' · el semáforo corre en vivo':'Todavía no se ha cargado ningún extracto de Oracle';
- const enCed=x=>!OD.ced||x.ced===OD.ced;
- let L=OD.items.filter(x=>x.ab&&enCed(x)&&(OD.ver==='T'||x.fl===OD.ver)).map(x=>Object.assign({},x,{h:omeHoras(x.fs,now),p:P[x.f]||P[x.t]||null}));
- L.forEach(x=>x.s=omeSem(x.h));L.sort(omeOrden);
- L.forEach((x,i)=>x.n=i+1);   // lugar en la fila, antes de filtrar por búsqueda
+ const enCed=x=>!OD.ced||x.ced===OD.ced,enVer=x=>OD.ver==='T'||x.fl===OD.ver;
  const c=k=>L.filter(x=>x.s===k).length,prog=L.filter(x=>x.p&&x.p.est!=='No realizado').length;
- const cerr=OD.items.filter(x=>!x.ab&&x.fc===OD.corte&&enCed(x)&&(OD.ver==='T'||x.fl===OD.ver)).length;
+ const cerr=OD.items.filter(x=>!x.ab&&x.fc===OD.corte&&enCed(x)&&enVer(x)&&(adm||x.ced===S.ced)).length;
  $('odKpi').innerHTML=`<div><b>${L.length}</b>Abiertas en Oracle</div><div><b style="color:var(--red)">${c('r')}</b>Más de 72 h</div><div><b style="color:#b07a00">${c('a')}</b>48 a 72 h</div><div><b style="color:var(--grn)">${c('v')}</b>Menos de 48 h</div><div><b>${prog}</b>Ya en una ruta</div><div><b>${cerr}</b>Cerradas en el último corte</div>`;
- const q=OD.q.trim().toLowerCase();
- let V=L;if(q)V=V.filter(x=>[x.f,x.t,x.cli,x.tipo].some(v=>String(v||'').toLowerCase().includes(q)));if(OD.ocu)V=V.filter(x=>!x.p||x.p.est==='No realizado');
- $('odList').innerHTML=!OD.ok?'<div class="empty">'+(OD.err?esc(OD.err):'Cargando…')+'</div>':V.length?V.map(x=>{const p=x.p;
-  const pr=!p?'':p.est==='Realizado'?`<div class="odp">Realizada en ruta ${dmy(p.fecha)} · Unidad ${esc(p.uni)}${p.op?' · '+esc(p.op):''}. <b>Sigue abierta en Oracle: falta cerrarla.</b></div>`
-   :p.est==='No realizado'?`<div class="odp no">Visita en falso ${dmy(p.fecha)} · Unidad ${esc(p.uni)}${p.op?' · '+esc(p.op):''}: hay que reprogramarla.</div>`
-   :`<div class="odp">Programada ${dmy(p.fecha)} · Unidad ${esc(p.uni)}${p.op?' · '+esc(p.op):''} · ${esc(p.est)}${p.emer?' · EMERGENTE':''}</div>`;
+ /* los CEDIS lado a lado: tocar uno filtra la lista (otra vez = todos) */
+ const cs=adm?Object.keys(CED):[S.ced];
+ $('odCeds').innerHTML=OD.ok?cs.map(k=>{const Z=T.filter(x=>x.ced===k),n=s=>Z.filter(x=>x.s===s).length;
+  return `<button type="button" data-odc="${k}" aria-pressed="${OD.ced===k}"><b>${esc(CED[k])}</b><div class="ab">${Z.length}</div><div class="ss"><span><i class="sem s-r"></i>${n('r')}</span><span><i class="sem s-a"></i>${n('a')}</span><span><i class="sem s-v"></i>${n('v')}</span></div></button>`}).join(''):'';
+ const btn=x=>!x.p||x.p.est==='No realizado'?`<button class="sm" type="button" data-odp="${esc(x.t)}">${x.p?'Reprogramar':'Programar'}</button>`:'';
+ const prD=p=>p?dmy(p.fecha)+' · Unidad '+esc(p.uni)+(p.op?' · '+esc(p.op):''):'';
+ if(!OD.ok||!V.length){$('odList').innerHTML='<div class="empty">'+(!OD.ok?(OD.err?esc(OD.err):'Cargando…'):OD.items.length?'Nada que mostrar con estos filtros.':'Sin movimientos abiertos: falta cargar el extracto de Oracle.')+'</div>'}
+ else if(OD.vista==='t'){
+  const th=(k,t)=>`<th data-k="${k}"${OD.sort.k===k?' aria-sort="'+(OD.sort.d>0?'ascending':'descending')+'"':''}>${t}${OD.sort.k===k?(OD.sort.d>0?' ▲':' ▼'):''}</th>`;
+  $('odList').innerHTML=`<div class="scroll"><table class="odtab"><thead><tr>${th('n','Orden')}${th('h','Semáforo · horas')}${th('ced','CEDIS')}${th('f','OME')}${th('tipo','Tipo')}${th('fs','Solicitada')}${th('est','Estado en ruta')}<th></th></tr></thead><tbody>${V.map(x=>`<tr class="s-${x.s}"><td>${x.n}</td><td><span style="display:flex;gap:6px;align-items:center"><i class="sem s-${x.s}" title="${SEM_TXT[x.s]||''}"></i><b>${odDur(x.h)}</b></span></td><td>${esc(CED[x.ced]||x.ced)}</td><td><b>${esc(x.f||'s/n')}</b><div class="muted">Tarea ${esc(x.t)} · ${esc(x.est)}</div></td><td><span class="tag t-${odTipo(x.tipo)}">${esc(x.tipo)}</span></td><td>${odFs(x.fs)}</td><td class="${!x.p?'':x.p.est==='No realizado'?'no':x.p.est==='Realizado'?'okr':''}">${esc(odEst(x.p))}${x.p?'<div class="muted">'+prD(x.p)+(x.p.emer?' · EMERGENTE':'')+'</div>':''}</td><td>${btn(x)}</td></tr>`).join('')}</tbody></table></div>`}
+ else $('odList').innerHTML=V.map(x=>{const p=x.p;
+  const pr=!p?'':p.est==='Realizado'?`<div class="odp">Realizada en ruta ${prD(p)}. <b>Sigue abierta en Oracle: falta cerrarla.</b></div>`
+   :p.est==='No realizado'?`<div class="odp no">Visita en falso ${prD(p)}: hay que reprogramarla.</div>`
+   :`<div class="odp">Programada ${prD(p)} · ${esc(p.est)}${p.emer?' · EMERGENTE':''}</div>`;
   return `<article class="od s-${x.s}"><div class="odh"><span class="sem s-${x.s}" title="${SEM_TXT[x.s]||''}"></span><b>${x.n}. OME ${esc(x.f||'s/n')}</b><span class="tag t-${odTipo(x.tipo)}">${esc(x.tipo)}</span>${adm&&!OD.ced?'<span class="muted" style="margin:0">'+esc(CED[x.ced]||x.ced)+'</span>':''}<span class="odt">${odDur(x.h)}</span></div>
 <div class="muted">Solicitada ${odFs(x.fs)} · Tarea Oracle ${esc(x.t)} · ${esc(x.est)}${x.cli?' · '+esc(x.cli):''}</div>${pr}
-${!p||p.est==='No realizado'?`<div class="row" style="margin-top:6px"><button class="sm" type="button" data-odp="${esc(x.t)}">${p?'Reprogramar':'Programar'} en Carga de OMEs</button></div>`:''}</article>`}).join(''):'<div class="empty">'+(OD.items.length?'Nada que mostrar con estos filtros.':'Sin movimientos abiertos: falta cargar el extracto de Oracle.')+'</div>';
+${btn(x)?'<div class="row" style="margin-top:6px">'+btn(x).replace('>Programar<','>Programar en Carga de OMEs<').replace('>Reprogramar<','>Reprogramar en Carga de OMEs<')+'</div>':''}</article>`}).join('');
  const hace=ymd(new Date(now-7*864e5)),EM=E.filter(x=>x.fecha>=hace&&enCed(x)).sort((a,b)=>a.fecha<b.fecha?1:-1);
  $('odEmerBox').hidden=!EM.length;
  $('odEmer').innerHTML=EM.map(x=>`<div class="od s-r"><div class="odh"><span class="tag t-emer">EMERGENTE</span><b>OME ${esc(x.ome||'s/n')}</b><span class="tag t-${esc(x.tipo)}">${esc(x.tipo)}</span><span class="odt">${esc(x.est)}</span></div><div class="muted">${dmy(x.fecha)} · ${esc(CED[x.ced]||x.ced)} · Unidad ${esc(x.uni)}${x.op?' · '+esc(x.op):''}${x.cli?' · '+esc(x.cli):''} · ${x.visto?'Operador enterado '+esc(x.visto):'<b style="color:var(--red)">Operador sin confirmar</b>'}</div></div>`).join('');
 }
+$('odCeds').onclick=e=>{const b=e.target.closest('[data-odc]');if(!b||SES.rol!=='admin')return;OD.ced=OD.ced===b.dataset.odc?'':b.dataset.odc;rOD()};
+$('odVista').onclick=()=>{OD.vista=OD.vista==='t'?'c':'t';try{localStorage.setItem('liq-odvista',OD.vista)}catch(e){}rOD()};
+/* ordenar la tabla: un clic ordena, otro clic invierte */
+document.addEventListener('click',e=>{const th=e.target.closest('.odtab th[data-k]');if(!th)return;const k=th.dataset.k;OD.sort=OD.sort.k===k?{k,d:-OD.sort.d}:{k,d:k==='h'?-1:1};rOD()});
+/* Excel: exactamente lo que está en pantalla (filtros y orden), más el resumen por CEDIS */
+$('odXls').onclick=()=>{if(!OD.ok)return toast('Espera a que cargue OME DAY');
+ const{T,V}=odDatos(),ver={M:'Movimientos',L:'Fugas legales',T:'Todo'}[OD.ver],sm={r:'Rojo (> 72 h)',a:'Amarillo (48 a 72 h)',v:'Verde (< 48 h)'};
+ const rows=V.map(x=>({'Orden PEPS (CEDIS)':x.n,'Semáforo':sm[x.s]||'Sin fecha','Horas abiertas':x.h==null?'':Math.round(x.h*10)/10,'Días':x.h==null?'':Math.round(x.h/2.4)/10,'CEDIS':CED[x.ced]||x.ced,'OME':x.f,'Tarea Oracle':x.t,'Tipo':x.tipo,'Fecha solicitud':x.fs,'Estatus Oracle':x.est,'Estado en ruta':odEst(x.p),'Fecha en ruta':x.p?x.p.fecha:'','Unidad':x.p?x.p.uni:'','Operador':x.p?x.p.op:'','Emergente':x.p&&x.p.emer?'Sí':'','Cliente (Oracle)':x.cli||''}));
+ const cs=Object.keys(CED).filter(k=>T.some(x=>x.ced===k)),res=cs.map(k=>{const Z=T.filter(x=>x.ced===k),n=s=>Z.filter(x=>x.s===s).length;return{'CEDIS':CED[k],'Abiertas':Z.length,'Rojo > 72 h':n('r'),'Amarillo 48-72 h':n('a'),'Verde < 48 h':n('v'),'Ya en una ruta':Z.filter(x=>x.p&&x.p.est!=='No realizado').length,'Más vieja (días)':Math.round(Math.max(0,...Z.map(x=>x.h||0))/2.4)/10}});
+ const W=XLSX.utils.book_new(),ws=rows.length?XLSX.utils.json_to_sheet(rows):XLSX.utils.aoa_to_sheet([['Sin datos con estos filtros']]);
+ ws['!cols']=[8,18,10,7,16,11,11,16,19,12,38,11,9,22,10,28].map(w=>({wch:w}));
+ XLSX.utils.book_append_sheet(W,ws,'OME DAY');XLSX.utils.book_append_sheet(W,res.length?XLSX.utils.json_to_sheet(res):XLSX.utils.aoa_to_sheet([['Sin datos']]),'Resumen CEDIS');
+ XLSX.utils.book_append_sheet(W,XLSX.utils.aoa_to_sheet([['Corte de Oracle',OD.corte],['Descargado',ymd(new Date())+' '+hm()],['Ver',ver],['CEDIS',OD.ced?CED[OD.ced]:'Todos'],['Búsqueda',OD.q],['Ocultar programadas',OD.ocu?'Sí':'No'],['Semáforo','Horas naturales desde la solicitud: verde < 48, amarillo 48-72, rojo > 72']]),'Filtros');
+ dl('OME DAY '+(OD.ced?CED[OD.ced]:'Q. Roo')+' '+ymd(new Date())+' '+hm().replace(':','')+'.xlsx',XLSX.write(W,{bookType:'xlsx',type:'array'}))};
 $('odCed').onchange=e=>{OD.ced=e.target.value;rOD()};
 $('odVer').onchange=e=>{OD.ver=e.target.value;rOD()};
 $('odOcu').onchange=e=>{OD.ocu=e.target.checked;rOD()};
